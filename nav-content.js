@@ -150,23 +150,35 @@ window.NAV = (function () {
     ['🔴', 'Algo de color rojo'], ['❄️', 'Algo muy frío'], ['🎶', 'Una palabra que va en un villancico'], ['🏠', 'Algo que hay en una casa en diciembre'],
     ['🥤', 'Una bebida de fiesta'], ['🎉', 'Algo que no puede faltar en una fiesta'], ['✈️', 'Un lugar para ir de vacaciones'], ['🍰', 'Un postre delicioso']
   ];
+  // Adivina la cifra: gana quien más se acerque
+  var ESTIMA = [
+    ['¿Cuántos metros de altura tiene el Everest?', 8849], ['¿En qué año se fundó Bogotá?', 1538], ['¿Cuántos países reconoce la ONU como miembros?', 193],
+    ['¿Cuántos segundos tiene un día?', 86400], ['¿Cuántas teclas tiene un piano estándar?', 88], ['¿En qué año se inauguró la Torre Eiffel?', 1889],
+    ['¿A cuántos miles de kilómetros está la Luna de la Tierra? (aprox.)', 384], ['¿Cuántos kilómetros mide en total la Muralla China?', 21196],
+    ['¿Cuántos latidos por minuto tiene en reposo un adulto promedio?', 70], ['¿Cuántas toneladas pesa un elefante africano macho adulto? (aprox.)', 6],
+    ['¿Cuántos huesos tiene un bebé al nacer? (aprox.)', 300], ['¿Cuántos millones de habitantes tiene Colombia? (aprox.)', 52],
+    ['¿Cuántas estrellas tiene la bandera de Estados Unidos?', 50], ['¿Cuántos minutos dura un partido de fútbol sin descuento?', 90]
+  ];
+  // Escribe veloz: copiar la frase exacta lo más rápido posible
+  var VELOZ = ['Feliz Navidad y próspero año nuevo', 'Los renos vuelan sobre la ciudad dormida', 'Tres tristes tigres tragaban trigo', 'Pablito clavó un clavito en la calva', 'Compré poca capa parda', 'El pavo asado huele delicioso', 'Santa llega con la luna llena', 'Paco Peco chico rico', 'El perro de San Roque no tiene rabo', 'Nieve blanca sobre el árbol'];
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
-    var n = playerIds.length, pattern = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote'], types = [];
-    for (var i = 0; i < total; i++) {
-      var t = pattern[i % pattern.length];
-      if (t === 'perform' && n < 3) t = 'match';
-      if (t === 'find' && n < 4) t = 'type';
-      if (t === 'show' && n < 2) t = 'match';
-      if (t === 'vote' && n < 3) t = 'match';
-      types.push(t);
+    var n = playerIds.length, types = [];
+    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed'];
+    var pool = all.filter(function (t) { return t === 'find' ? n >= 4 : (t === 'vote' || t === 'perform') ? n >= 3 : t === 'show' ? n >= 2 : true; });
+    var bag = [], prev = null, easy = ['type', 'match', 'estima', 'speed', 'vote'];
+    while (types.length < total) {
+      if (!bag.length) { bag = shuffle(pool); if (bag[0] === prev && bag.length > 1) { var tmp = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = tmp; } if (!types.length) { var k0 = bag.findIndex(function (t) { return easy.indexOf(t) >= 0; }); if (k0 > 0) { var t0 = bag[0]; bag[0] = bag[k0]; bag[k0] = t0; } } }
+      prev = bag.shift(); types.push(prev);
     }
-    var ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), pf = shuffle(PERFORM), who = shuffle(playerIds);
-    var a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
+    var es = shuffle(ESTIMA), ve = shuffle(VELOZ), ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), pf = shuffle(PERFORM), who = shuffle(playerIds);
+    var e2 = 0, e3 = 0, a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
     types.forEach(function (t, idx) {
       var item;
       if (t === 'type') { var q = ty[a++ % ty.length]; item = { type: 'type', e: ['🧠', '🤔', '💡', '🎯', '🧩'][idx % 5], q: q[1], a: q[2] }; }
+      else if (t === 'estima') { var q2 = es[e2++ % es.length]; item = { type: 'estima', e: '📏', q: q2[0], a: q2[1] }; }
+      else if (t === 'speed') { var v2 = ve[e3++ % ve.length]; item = { type: 'speed', e: '⌨️', q: v2, a: [v2] }; }
       else if (t === 'perform') { var pp = pf[b++ % pf.length]; item = { type: 'perform', e: pp[0], q: pp[1] }; }
       else if (t === 'mimica') { var w = mi[b++ % mi.length]; item = { type: 'mimica', e: w[0], w: w[1], performer: who[pi++ % who.length] }; }
       else if (t === 'vote') { var v = vo[c++ % vo.length]; item = { type: 'vote', e: v[0], q: v[1] }; }

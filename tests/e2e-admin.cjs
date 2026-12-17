@@ -13,8 +13,9 @@ const URL=process.env.URL||'http://localhost:8099/';
  await host.check('input[name=rounds][value="24"]');await host.click('#start');
  await host.waitForSelector('#app[data-phase="play"]');
  await host.waitForSelector('#hostbar button',{state:'visible'});console.log('hostbar visible');
+ await host.waitForSelector('#gostart');await host.waitForTimeout(5000);console.log('intro waits for host (no auto start):',await host.$('#gostart')!==null);await host.reload();await host.waitForSelector('#gostart',{timeout:20000});await host.click('#gostart');await host.waitForTimeout(4200);
  // recarga del anfitrión a mitad de ronda
- await host.waitForTimeout(5000);await host.reload();await host.waitForSelector('#app[data-phase="play"]',{timeout:20000});console.log('host reload recovered play, type=',await host.getAttribute('#app','data-type'));
+ await host.waitForTimeout(2000);await host.reload();await host.waitForSelector('#app[data-phase="play"]',{timeout:20000});console.log('host reload recovered play, type=',await host.getAttribute('#app','data-type'));
  // recarga de jugador
  await A.reload();await A.waitForSelector('.qcard',{timeout:20000});console.log('player reload recovered');
  // saltar ronda

@@ -17,6 +17,7 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
  const types=[];
  for(let i=0;i<12;i++){
   await host.waitForSelector('#app[data-phase="play"]',{timeout:20000});const ty=await host.getAttribute('#app','data-type');types.push(ty);
+  await host.waitForSelector('#gostart',{timeout:10000});for(const [n,p] of ps)await p.waitForSelector('text=Esperando al anfitrión',{timeout:10000});await host.screenshot({path:SHOT+'/intro-'+ty+'.png'});await host.click('#gostart');
   const SEL='.secret, #txt, #tapbtn, #light, .starbtn, button.opt, .watch';
   for(const [n,p] of ps)await p.waitForSelector(SEL,{timeout:15000});
   await host.waitForTimeout(600);
@@ -40,8 +41,8 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
     for(const [n,p] of ps){const b=await p.$$('.starbtn');if(b.length)await b[3].click();}
   } else if(ty==='vote'){
     for(const [n,p] of ps){const b=await p.$$('button.opt');await b[0].click();}
-  } else if(ty==='type'||ty==='match'){
-    let k=0;for(const [n,p] of ps){await p.fill('#txt',ty==='match'||k++%2?'navidad':'respuesta');await p.click('#ans button');}
+  } else if(ty==='type'||ty==='match'||ty==='estima'||ty==='speed'){
+    let k=0;for(const [n,p] of ps){const val=ty==='estima'?String(50+(k++)*40):ty==='speed'?(await p.textContent('.qcard h2')).trim():ty==='match'||k++%2?'navidad':'respuesta';await p.fill('#txt',val);await p.click('#ans button');}
   }
   await host.waitForSelector('#app[data-phase="reveal"]',{timeout:20000});
   await ps[0][1].waitForSelector('.res',{timeout:10000});

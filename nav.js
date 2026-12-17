@@ -3,8 +3,8 @@
 const $ = s => document.querySelector(s), app = $('#app');
 const h = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AV = ['🦌', '🎅', '🤶', '🧝', '⛄', '🐧', '🦊', '🐻', '🐼', '🐸', '🦄', '🐯', '🐶', '🐱', '🐵', '🦉'];
-const MODE = { type: ['✍️', 'Escribe y gana'], duel: ['⚔️', 'Duelo VS'], find: ['🔎', 'Encuentra tu manada'], match: ['🧩', 'Piensa igual'], react: ['🚦', 'Reflejos'], tap: ['👆', '¡Tap tap!'], show: ['🌟', 'Reto estrella'], perform: ['🎭', 'Todos actúan'], vote: ['🗳️', 'Votación loca'] };
-const DUR = { type: 25, duel: 9, find: 100, match: 20, react: 9, tap: 10, show: 40, mimica: 45, perform: 3600, vote: 20 };
+const MODE = { type: ['✍️', 'Escribe y gana'], duel: ['⚔️', 'Duelo VS'], find: ['🔎', 'Encuentra tu manada'], match: ['🧩', 'Piensa igual'], react: ['🚦', 'Reflejos'], tap: ['👆', '¡Tap tap!'], show: ['🌟', 'Reto estrella'], perform: ['🎭', 'Todos actúan'], estima: ['📏', 'Adivina la cifra'], speed: ['⌨️', 'Escribe veloz'], vote: ['🗳️', 'Votación loca'] };
+const DUR = { type: 30, duel: 10, find: 120, match: 25, react: 10, tap: 12, show: 45, mimica: 45, perform: 3600, vote: 25, estima: 30, speed: 25 };
 const HOWTO = {
   type: 'Escribe la respuesta tú mismo, sin opciones. ¡Mientras más rápido, más puntos!',
   duel: 'Te toca un rival. ¡Toca tu botón más rápido que él para ganarle el duelo!',
@@ -14,6 +14,8 @@ const HOWTO = {
   tap: '¡Toca tu regalo como loco! Gana quien logre más toques.',
   show: 'Un jugador cumple un reto frente a todos. ¡Los demás lo califican con estrellas!',
   mimica: 'Un jugador actúa sin hablar.',
+  estima: 'Escribe tu mejor cálculo. ¡Gana quien se acerque más a la cifra real!',
+  speed: 'Copia la frase exactamente igual, lo más rápido que puedas.',
   perform: 'Todos actúan a la vez frente a los demás, sin límite de tiempo. ¡Luego todos votan por la mejor actuación!',
   vote: 'Vota por quien creas que encaja mejor. ¡Gana la mayoría!'
 };
@@ -190,12 +192,11 @@ async function startGame() {
 async function startRound(i, carry) {
   const plan = (await room.child('plan').once('value')).val() || [], it = plan[i]; if (!it) return finish();
   curItem = it; curRound = i;
-  const t0 = Math.round(now()), started = t0 + INTRO_MS, dur = DUR[it.type];
-  const st = { phase: 'play', round: i, total: plan.length, type: it.type, introAt: t0, startedAt: started, deadline: started + dur * 1000, duration: dur, mult: it.mult || 1, scores: carry.scores, streak: carry.streak, stats: carry.stats, q: { e: it.e, t: it.q || '' } };
+  const t0 = Math.round(now()), started = t0 + 3600000, dur = DUR[it.type];
+  const st = { phase: 'play', round: i, total: plan.length, type: it.type, introAt: t0, startedAt: started, deadline: started + dur * 1000, duration: dur, ready: false, mult: it.mult || 1, scores: carry.scores, streak: carry.streak, stats: carry.stats, q: { e: it.e, t: it.q || '' } };
   if (it.type === 'mimica') { st.performer = it.performer; st.q = { e: '🎭', t: '¡' + nameOf(it.performer) + ' va a actuar!' }; await room.child('secret/' + it.performer).set({ round: i, word: it.w, e: it.e }); }
   else if (it.type === 'perform') { st.voting = false; }
   else if (it.type === 'show') { st.performer = it.performer; st.q = { e: it.e, t: it.q }; }
-  else if (it.type === 'react') st.goAt = started + 2200 + Math.floor(Math.random() * 3300);
   else if (it.type === 'duel') { st.pairs = it.pairs; st.botRate = it.botRate; }
   else if (it.type === 'find') {
     st.teamInfo = it.teams.map(t => ({ e: t.e, name: t.name, size: t.m.length }));
@@ -226,6 +227,12 @@ function expectedIds() {
   return Object.keys(players).filter(id => id !== state.performer);
 }
 const waitingPerform = () => state?.type === 'perform' && !state.voting;
+async function startRun() {
+  if (role !== 'host' || !state || state.ready !== false) return;
+  const t0 = Math.round(now()), started = t0 + 3200, st = { ...state, ready: true, startedAt: started, deadline: started + state.duration * 1000 };
+  if (state.type === 'react') st.goAt = started + 2200 + Math.floor(Math.random() * 3300);
+  await room.child('state').set(st);
+}
 async function startVoting() { const t0 = Math.round(now()); await room.child('state').set({ ...state, voting: true, startedAt: t0, deadline: t0 + 20000, duration: 20 }); }
 const needsAnswers = t => !['tap', 'duel'].includes(t);
 function findTeams() { return (curItem?.teams || []).map(t => { const seq = t.m.slice().sort((a, b) => a[1] - b[1]).map(x => x[1]); return { ...t, seq }; }); }
@@ -242,6 +249,7 @@ function botTaps() { return state ? Math.min(Math.floor(state.botRate * state.du
 function tick() {
   if (state?.phase !== 'play') return;
   if (introActive) {
+    if (state.ready === false) return;
     const l = Math.ceil((state.startedAt - now()) / 1000), n = $('#count');
     if (l > 0 && n && n.dataset.v !== String(l)) { n.dataset.v = l; n.textContent = l; n.style.animation = 'none'; void n.offsetWidth; n.style.animation = ''; sfx('tick'); }
     if (now() >= state.startedAt) { introActive = false; render(); }
@@ -271,7 +279,8 @@ async function revealRound() {
     const pl = (await room.child('players').once('value')).val() || {};
     const r = scoreRound(it, old, answers, pl, taps);
     const next = { ...old, phase: 'reveal', scores: r.scores, streak: r.streak, stats: r.stats, gained: r.gained, res: r.res };
-    if (it.type === 'type') next.correctText = it.a[0];
+    if (it.type === 'type' || it.type === 'speed') next.correctText = it.a[0];
+    if (it.type === 'estima') next.truth = it.a;
     if (it.type === 'mimica') { next.word = it.w; next.wordE = it.e; }
     await room.child('state').set(next);
     if (it.type === 'mimica' || it.type === 'find') await room.child('secret').remove().catch(() => {});
@@ -284,13 +293,19 @@ function scoreRound(it, st, answers, pl, taps) {
   const span = Math.max(1, st.deadline - st.startedAt), cap = st.duration * 14; let res = {};
   const speed = a => 500 + Math.round(500 * Math.max(0, Math.min(1, (st.deadline - a.at) / span)));
   switch (it.type) {
-    case 'type': {
+    case 'type': case 'speed': {
       const shown = {};
       Object.entries(answers).forEach(([id, a]) => {
         if (!pl[id]) return; const ok = isRight(a.choice, it.a); shown[id] = { t: String(a.choice).slice(0, 30), ok };
         if (ok) { streak[id] = (streak[id] || 0) + 1; gained[id] += speed(a) + Math.min(streak[id] - 1, 3) * 100; stats[id].c++; stats[id].ms += Math.max(0, a.at - st.startedAt); stats[id].bs = Math.max(stats[id].bs, streak[id]); } else streak[id] = 0;
       });
       ids.forEach(id => { if (!answers[id]) streak[id] = 0; }); res = { shown }; break;
+    }
+    case 'estima': {
+      const rows = []; Object.entries(answers).forEach(([id, a]) => { if (!pl[id]) return; const v = parseFloat(String(a.choice).replace(/\./g, '').replace(',', '.').replace(/[^0-9.\-]/g, '')); if (isFinite(v)) rows.push({ id, v, d: Math.abs(v - it.a) }); });
+      rows.sort((x, y) => x.d - y.d); const pts = [900, 700, 550, 400, 300], ans = {};
+      rows.forEach((r, i) => { gained[r.id] = r.d === 0 ? 1000 : (pts[i] || 200); ans[r.id] = { v: r.v, rank: i, ok: r.d === 0 }; });
+      res = { ans, truth: it.a }; break;
     }
     case 'match': {
       const groups = {};
@@ -420,10 +435,11 @@ function head() {
   return `<div class="row spread"><span class="pill">Sala ${h(pin)}</span><span class="pill accent">${m[0]} ${m[1]}${state.mult > 1 ? ' · ×2 PUNTOS' : ''}</span><span class="pill">Ronda ${state.round + 1}/${state.total}</span></div><div class="dots">${dots}</div>`;
 }
 function introView() {
-  const m = MODE[state.type]; sfx('start'); tapCount = 0; tapSent = -1;
+  const m = MODE[state.type]; if (state.ready !== false) sfx('start'); tapCount = 0; tapSent = -1;
   const rv = state.type === 'duel' ? rivalOf(uid) : null;
   const extra = state.performer ? `<p class="pill accent">${avB(state.performer)} ${h(nameOf(state.performer))} ${state.performer === uid ? '· ¡eres tú!' : ''}</p>` : rv && role !== 'host' ? `<p class="pill accent">⚔️ Tu rival: ${avB(rv)} ${h(nameOf(rv))}</p>` : '';
-  page(`<div class="intro"><span class="pill">Ronda ${state.round + 1} de ${state.total}${state.mult > 1 ? ' · ×2 PUNTOS' : ''}</span><div class="introemoji">${m[0]}</div><h1 class="introtitle">${m[1].split(' ').map((w, i) => `<span style="--w:${i}">${h(w)}</span>`).join(' ')}</h1><p class="introtxt">${h(HOWTO[state.type])}</p>${extra}<div id="count" class="countnum">${Math.max(1, Math.ceil((state.startedAt - now()) / 1000))}</div></div>${role === 'host' && state.round > 0 ? miniRank() : ''}`);
+  page(`<div class="intro"><span class="pill">Ronda ${state.round + 1} de ${state.total}${state.mult > 1 ? ' · ×2 PUNTOS' : ''}</span><div class="introemoji">${m[0]}</div><h1 class="introtitle">${m[1].split(' ').map((w, i) => `<span style="--w:${i}">${h(w)}</span>`).join(' ')}</h1><p class="introtxt">${h(HOWTO[state.type])}</p>${extra}${state.ready === false ? (role === 'host' ? '<button id="gostart" class="btn alt" style="max-width:420px">▶ ¡Todos listos, empezar!</button><p class="muted tiny">Tómate el tiempo que quieras para explicar</p>' : '<p class="pill">⏳ Esperando al anfitrión…</p>') : `<div id="count" class="countnum">${Math.max(1, Math.ceil((state.startedAt - now()) / 1000))}</div>`}</div>${role === 'host' && state.round > 0 ? miniRank() : ''}`);
+  on('gostart', () => action(startRun));
 }
 function syncLive() {
   if (!state || state.phase !== 'play' || introActive) return;
@@ -471,7 +487,7 @@ const chipsHTML = () => `<p id="live" class="center pill" style="align-self:cent
 const duelRow = (a, b) => `<div class="duelrow" data-duel="${h(a)}|${h(b)}"><div class="side"><span class="da">${avB(a)}</span><span>${h(a === uid && role !== 'host' ? 'Tú' : nameOf(a))}</span><b class="la">0</b></div><div class="tug"><i class="tugfill" style="width:50%"></i><span class="vs">VS</span></div><div class="side r"><b class="lb">0</b><span>${h(nameOf(b))}</span><span class="da">${avB(b)}</span></div></div>`;
 function playHost() {
   const q = state.q, ty = state.type; let mid;
-  if (ty === 'type' || ty === 'match') mid = `<div class="hint glass">⌨️ Todos escriben su respuesta en el celular</div>` + chipsHTML();
+  if (ty === 'type' || ty === 'match' || ty === 'estima' || ty === 'speed') mid = `<div class="hint glass">⌨️ Todos escriben su respuesta en el celular</div>` + chipsHTML();
   else if (ty === 'perform') mid = state.voting ? `<div class="hint glass">🗳️ ¡A votar! Cada quien elige en su celular la mejor actuación</div>` + chipsHTML() : `<div class="hint glass big2">🎭 ¡Todos actúan ahora!<br><small>Sin límite de tiempo. Cuando todos hayan actuado, toca “¡A votar!”</small></div><button id="tovote" class="btn alt">🗳️ ¡A votar!</button>`;
   else if (ty === 'vote') mid = `<div class="hint glass">Cada quien vota en su celular por la persona que crea (no vale votarse a uno mismo 😜)</div>` + chipsHTML();
   else if (ty === 'tap') mid = `<div class="tapboard">${Object.keys(players).map(id => `<div class="taprow" data-tap="${h(id)}"><span class="ta">${avB(id)}</span><div class="bar"><i style="width:0"></i></div><b>0</b></div>`).join('')}</div>`;
@@ -483,7 +499,7 @@ function playHost() {
   page(head() + `<div class="row">${timerHost()}<div style="flex:1"><div class="qcard"><span class="big">${q.e}</span><h2>${h(q.t)}</h2></div></div></div>${mid}<h3 class="big-title sm">🏅 Así va el podio</h3>${miniRank()}<div class="row spread"><span></span>${waitingPerform() ? '' : '<button id="skip" class="btn ghost">⏭ Revelar ya</button>'}</div>`);
   on('skip', () => action(revealRound)); on('tovote', () => action(startVoting)); tick(); syncLive();
 }
-function textForm(ph) { return `<form id="ans" class="stack"><input id="txt" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${ph}" required><button class="btn">Enviar</button></form>`; }
+function textForm(ph) { return `<form id="ans" class="stack"><input id="txt" maxlength="60" ${ph.includes('cifra') ? 'inputmode="decimal"' : ''} autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${ph}" required><button class="btn">Enviar</button></form>`; }
 function playPlayer() {
   const q = state.q, ty = state.type, me = state.performer === uid; let body;
   const star = n => '⭐'.repeat(n), rv = rivalOf(uid);
@@ -500,7 +516,7 @@ function playPlayer() {
   else if (mine) body = `<div class="wait"><span class="big">🎉</span><h2>¡Enviado!</h2><p class="muted">${ty === 'vote' || ty === 'perform' ? 'Votaste por ' + h(nameOf(mine.choice)) : ty === 'show' ? 'Diste ' + star(mine.choice + 1) : 'Tu respuesta: “' + h(mine.choice) + '”'}</p></div>`;
   else if (ty === 'vote' || ty === 'perform') body = `<div class="opts pad">${Object.keys(players).filter(id => id !== uid).map((id, i) => `<button class="opt oc${i % 6}" data-v="${h(id)}"><span class="s">${avB(id)}</span>${h(nameOf(id))}</button>`).join('')}</div>`;
   else if (ty === 'show') body = `<div class="stars">${[1, 2, 3, 4, 5].map(n => `<button class="starbtn" data-c="${n - 1}">${'⭐'.repeat(n)}<small>${['Meh', 'Bien', 'Genial', 'Wow', '¡Increíble!'][n - 1]}</small></button>`).join('')}</div>`;
-  else body = textForm(ty === 'match' ? 'Escribe lo primero que se te ocurra' : 'Escribe tu respuesta');
+  else body = textForm(ty === 'match' ? 'Escribe lo primero que se te ocurra' : ty === 'estima' ? 'Tu cifra (solo números)' : ty === 'speed' ? 'Copia la frase aquí' : 'Escribe tu respuesta');
   const small = ['tap', 'duel', 'react', 'find', 'perform'].includes(ty) || me;
   page(`<div class="row spread"><span class="pill accent">${MODE[ty][0]} ${MODE[ty][1]}${state.mult > 1 ? ' ×2' : ''}</span><span class="pill">${state.round + 1}/${state.total}</span></div><div class="bar"><i id="timebar" style="width:100%"></i></div>
   <div class="qcard compact"><span class="big" style="font-size:${small ? '2.6rem' : '3.4rem'}">${q.e}</span><h2>${h(me && ty === 'mimica' ? 'Eres el actor o la actriz' : ty === 'find' ? '¡Encuentra a tu manada!' : q.t)}</h2></div>${body}${playerRank()}`);
@@ -520,7 +536,8 @@ function leaderboard(limit = 5, me = true) {
 function bars(vals, fmt, order) { const ids = Object.keys(players).sort((a, b) => (vals[b] ?? -9e9) - (vals[a] ?? -9e9)), max = Math.max(1, ...Object.values(vals).map(Number)); return `<div class="vbars">${(order || ids).map(id => `<div class="vbar"><span class="va">${avB(id)}</span><div class="bar"><i style="width:0" data-w="${Math.max(0, Number(vals[id]) || 0) / max * 100}"></i></div><b>${fmt(vals[id], id)}</b></div>`).join('')}</div>`; }
 function revealHost() {
   const st = state, last = st.round + 1 >= st.total, q = st.q, ty = st.type, r = st.res || {}; let center = '';
-  if (ty === 'type') center = `<div class="answerbig glass">Respuesta: <b>${h(st.correctText)}</b></div><div class="shown">${Object.keys(players).map(id => { const s = r.shown?.[id]; return `<div class="shownrow ${s ? (s.ok ? 'ok' : 'no') : 'none'}"><span>${avB(id)} ${h(nameOf(id))}</span><i>${s ? h(s.t) : '—'}${s && !s.ok ? ' · ' + h(ROAST[(id.length * 5 + st.round + [...id].reduce((a, c) => a + c.charCodeAt(0), 0)) % ROAST.length]) : ''}</i><b>${s ? (s.ok ? '✓' : '✗') : '⏰'}</b></div>`; }).join('')}</div>`;
+  if (ty === 'type' || ty === 'speed') center = `<div class="answerbig glass">Respuesta: <b>${h(st.correctText)}</b></div><div class="shown">${Object.keys(players).map(id => { const s = r.shown?.[id]; return `<div class="shownrow ${s ? (s.ok ? 'ok' : 'no') : 'none'}"><span>${avB(id)} ${h(nameOf(id))}</span><i>${s ? h(s.t) : '—'}${s && !s.ok ? ' · ' + h(ROAST[(id.length * 5 + st.round + [...id].reduce((a, c) => a + c.charCodeAt(0), 0)) % ROAST.length]) : ''}</i><b>${s ? (s.ok ? '✓' : '✗') : '⏰'}</b></div>`; }).join('')}</div>`;
+  else if (ty === 'estima') { const an = r.ans || {}, ids = Object.keys(players).sort((a, b) => (an[a] ? an[a].rank : 99) - (an[b] ? an[b].rank : 99)); center = `<div class="answerbig glass">La cifra real: <b>${Number(st.truth).toLocaleString('es-CO')}</b></div><div class="shown">${ids.map(id => `<div class="shownrow ${an[id] ? (an[id].rank === 0 ? 'ok' : '') : 'none'}"><span>${avB(id)} ${h(nameOf(id))}</span><i>${an[id] ? Number(an[id].v).toLocaleString('es-CO') : '—'}</i><b>${an[id] ? (an[id].rank === 0 ? '🎯' : '#' + (an[id].rank + 1)) : '⏰'}</b></div>`).join('')}</div>`; }
   else if (ty === 'match') center = `<div class="groups">${(r.groups || []).map((g, i) => `<div class="group ${g.ids.length > 1 ? 'hit' : ''}" style="--i:${i}"><b>${h(g.t)}</b><span>${g.ids.map(id => avB(id)).join(' ')}</span><small>${g.ids.length > 1 ? '¡' + g.ids.length + ' pensaron igual!' : 'solo'}</small></div>`).join('') || '<div class="winner">Nadie escribió nada</div>'}</div>`;
   else if (ty === 'vote' || ty === 'perform') { const w = r.winners || []; center = (w.length ? `<div class="winner">🏆 ${w.map(x => avB(x) + ' ' + h(nameOf(x))).join(' y ')} ${w.length > 1 ? '¡empataron!' : '¡es el más votado!'}</div>` : `<div class="winner">🤷 ¡Nadie votó!</div>`) + bars(r.tally || {}, v => (v || 0) + ((v || 0) === 1 ? ' voto' : ' votos')); }
   else if (ty === 'tap') center = `<div class="winner">👆 ¡Las manos más rápidas!</div>` + bars(r.taps || {}, v => (v || 0) + ' toques');
@@ -541,6 +558,7 @@ function revealPlayer() {
   else if (ty === 'react') { const t = r.times?.[uid]; if (t == null) { emoji = '⏰'; title = 'No tocaste a tiempo'; } else if (t < 0) { emoji = '🙈'; title = '¡Te adelantaste! Santa aún no soltaba el regalo'; } else { emoji = '⚡'; title = t + ' ms'; } }
   else if (ty === 'show') { if (me) { emoji = '🌟'; title = r.n ? '¡Promedio ⭐ ' + r.avg + '!' : 'Nadie calificó'; } else { emoji = mine ? '👏' : '😴'; title = mine ? '¡Gracias por calificar!' : 'No calificaste'; } }
   else if (ty === 'mimica') { if (me) { emoji = r.guesser ? '🎭' : '😅'; title = r.guesser ? '¡Gran actuación!' : 'Nadie adivinó… ¡Era ' + st.word + '!'; } else if (r.guesser === uid) { emoji = '🎉'; title = '¡Adivinaste!'; } else { emoji = '😅'; title = '¡Era ' + st.word + '!'; } }
+  else if (ty === 'estima') { const a = r.ans?.[uid]; if (!a) { emoji = '😴'; title = 'No calculaste nada… ¡la cifra era ' + Number(st.truth).toLocaleString('es-CO') + '!'; } else if (a.ok) { emoji = '🎯'; title = '¡Clavaste la cifra exacta!'; } else if (a.rank === 0) { emoji = '🥇'; title = '¡Fuiste el que más se acercó! Era ' + Number(st.truth).toLocaleString('es-CO'); } else { emoji = '🤏'; title = 'Quedaste #' + (a.rank + 1) + ' en cercanía. Era ' + Number(st.truth).toLocaleString('es-CO'); good = g > 0; } }
   else if (ty === 'match') { const gr = (r.groups || []).find(x => x.ids.includes(uid)); if (gr && gr.ids.length > 1) { emoji = '🧩'; title = '¡' + gr.ids.length + ' pensaron igual que tú!'; } else { emoji = '🦄'; title = mine ? '¡Eres original! Nadie escribió lo mismo' : 'No respondiste'; } }
   else if (ty === 'find') { const t = (r.teams || []).find(x => x.order.some(o => o.id === uid)); if (t && t.rank >= 0) { emoji = ['🥇', '🥈', '🥉'][t.rank] || '✅'; title = '¡Tu manada se encontró!'; } else { emoji = '⏰'; title = 'Tu manada no se encontró a tiempo'; } }
   else { const s = r.shown?.[uid]; if (!s) { emoji = '😴'; title = 'Te quedaste dormido con el turrón. Era: ' + st.correctText; good = false; } else if (s.ok) { emoji = '🎉'; title = '¡Correcto!'; } else { emoji = '😂'; title = roast() + ' · Era: ' + st.correctText; good = false; } }
