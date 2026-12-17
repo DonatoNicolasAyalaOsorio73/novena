@@ -85,43 +85,68 @@ window.NAV = (function () {
     ['🎄', '¿Cuándo se arma el árbol?', ['En noviembre', 'Primera semana de diciembre', 'El 24', 'Nunca']], ['🧦', '¿Qué es el peor regalo?', ['Calcetines', 'Una agenda', 'Un jabón', 'Una corbata']],
     ['🐾', '¿Qué mascota sería el mejor reno?', ['Un perro', 'Un gato', 'Un caballo', 'Un conejo']], ['🎬', '¿Qué plan es mejor?', ['Ver películas', 'Jugar juegos', 'Bailar', 'Cantar']]
   ];
+  // Preguntas de respuesta escrita (sin opciones): [emoji, pregunta, [respuestas aceptadas]]
+  var ESCRIBE = [
+    ['🦌', '¿Qué animales tiran del trineo de Papá Noel?', ['renos', 'reno']], ['🎅', '¿De qué color es el traje de Papá Noel?', ['rojo', 'rojo y blanco']],
+    ['⭐', '¿Qué se pone en la punta del árbol de Navidad?', ['estrella', 'una estrella']], ['🔔', 'Completa la canción: "Jingle ..."', ['bells']],
+    ['🌙', '¿Qué día de diciembre es Nochebuena? (el número)', ['24', 'veinticuatro']], ['🥣', '¿Qué postre colombiano se come con buñuelos?', ['natilla']],
+    ['🕯️', 'El 7 de diciembre se prenden las...', ['velitas', 'velas', 'velitas de colores']], ['🥕', '¿Qué lleva de nariz un muñeco de nieve?', ['zanahoria', 'una zanahoria']],
+    ['🧝', '¿Quiénes ayudan a Papá Noel a hacer los juguetes?', ['elfos', 'los elfos', 'duendes']], ['💚', '¿Qué personaje verde odiaba la Navidad?', ['grinch', 'el grinch']],
+    ['🔴', '¿Cómo se llama el reno de nariz roja?', ['rodolfo']], ['🏙️', '¿Cuál es la capital de Colombia?', ['bogota']],
+    ['🗼', '¿En qué país está la Torre Eiffel?', ['francia']], ['🐘', '¿Cuál es el animal terrestre más grande?', ['elefante', 'el elefante']],
+    ['🪐', '¿Qué planeta tiene anillos muy famosos?', ['saturno']], ['🐝', '¿Qué animal hace la miel?', ['abeja', 'la abeja', 'abejas']],
+    ['➕', '¿Cuánto es 5 + 5?', ['10', 'diez']], ['🌞', '¿Qué astro nos da luz de día?', ['sol', 'el sol']],
+    ['🐶', '¿Qué animal dice "guau"?', ['perro', 'el perro']], ['🐮', '¿Qué animal nos da la leche?', ['vaca', 'la vaca']],
+    ['⚽', '¿Cuántos jugadores tiene un equipo de fútbol en la cancha?', ['11', 'once']], ['🌊', '¿Cuál es el océano más grande?', ['pacifico', 'el pacifico']],
+    ['📅', '¿Cuántos meses tiene un año?', ['12', 'doce']], ['🕷️', '¿Cuántas patas tiene una araña?', ['8', 'ocho']],
+    ['🌲', '¿Qué árbol se usa más como árbol de Navidad?', ['pino', 'el pino', 'abeto']], ['🎆', 'El 31 de diciembre se celebra el Fin de...', ['ano', 'año', 'fin de ano']],
+    ['🎹', '¿Qué instrumento tiene teclas blancas y negras?', ['piano', 'el piano']], ['🍇', '¿Qué fruta se come con 12 deseos en Año Nuevo?', ['uvas', 'las uvas']],
+    ['🧊', 'El hielo es agua en estado...', ['solido']], ['🎤', '¿Cómo se llama la persona que canta?', ['cantante']],
+    ['🏠', '¿Por dónde dicen que entra Papá Noel a las casas?', ['chimenea', 'la chimenea', 'por la chimenea']], ['🍬', '¿Qué dulce navideño tiene forma de bastón?', ['caramelo', 'baston de caramelo']]
+  ];
+  var ANIMALES = [['🐧', 'Pingüino'], ['🦊', 'Zorro'], ['🐼', 'Panda'], ['🐯', 'Tigre'], ['🐸', 'Rana'], ['🐵', 'Mono'], ['🦄', 'Unicornio'], ['🐻', 'Oso']];
+  // Piensa igual: ¡gana puntos quien escribe lo mismo que los demás!
+  var IGUAL = [
+    ['🍽️', 'Algo que se come en Navidad'], ['🎁', 'Un regalo que todos quieren'], ['🎄', 'Algo que cuelga del árbol'], ['🐾', 'Un animal que sale en Navidad'],
+    ['🔴', 'Algo de color rojo'], ['❄️', 'Algo muy frío'], ['🎶', 'Una palabra que va en un villancico'], ['🏠', 'Algo que hay en una casa en diciembre'],
+    ['🥤', 'Una bebida de fiesta'], ['🎉', 'Algo que no puede faltar en una fiesta'], ['✈️', 'Un lugar para ir de vacaciones'], ['🍰', 'Un postre delicioso']
+  ];
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
-    var n = playerIds.length, pattern = ['trivia', 'tap', 'mimica', 'crowd', 'react', 'trivia', 'show', 'vote'], types = [];
+    var n = playerIds.length, pattern = ['type', 'duel', 'find', 'match', 'react', 'mimica', 'tap', 'show', 'vote'], types = [];
     for (var i = 0; i < total; i++) {
       var t = pattern[i % pattern.length];
-      if (t === 'mimica' && n < 2) t = 'trivia';
-      if (t === 'show' && n < 2) t = 'crowd';
-      if (t === 'vote' && n < 3) t = 'crowd';
+      if (t === 'mimica' && n < 2) t = 'type';
+      if (t === 'find' && n < 4) t = 'type';
+      if (t === 'show' && n < 2) t = 'match';
+      if (t === 'vote' && n < 3) t = 'match';
       types.push(t);
     }
-    var tr = shuffle(TRIVIA), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), me = shuffle(MENTE), who = shuffle(playerIds);
-    var ti = 0, mj = 0, vk = 0, rk = 0, mk = 0, pi = 0, plan = [];
+    var ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), who = shuffle(playerIds);
+    var a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
     types.forEach(function (t, idx) {
       var item;
-      if (t === 'trivia') {
-        var q = tr[ti++ % tr.length], opts = shuffle([q[2]].concat(q[3]));
-        item = { type: 'trivia', e: q[0], q: q[1], o: opts, c: opts.indexOf(q[2]) };
-      } else if (t === 'mimica') {
-        var w = mi[mj++ % mi.length], others = shuffle(MIMICA.filter(function (x) { return x[1] !== w[1]; })).slice(0, 3);
-        var all = shuffle([w].concat(others)).map(function (x) { return x[0] + ' ' + x[1]; });
-        item = { type: 'mimica', e: w[0], w: w[1], o: all, c: all.indexOf(w[0] + ' ' + w[1]), performer: who[pi++ % who.length] };
-      } else if (t === 'vote') {
-        var v = vo[vk++ % vo.length]; item = { type: 'vote', e: v[0], q: v[1] };
-      } else if (t === 'tap') {
-        item = { type: 'tap', e: '🎁', q: '¡Toca el regalo lo más rápido que puedas!' };
-      } else if (t === 'react') {
-        item = { type: 'react', e: '🚦', q: '¡Toca cuando la luz se ponga VERDE! Si te adelantas, pierdes.' };
-      } else if (t === 'show') {
-        var r = re[rk++ % re.length]; item = { type: 'show', e: r[0], q: r[1], performer: who[pi++ % who.length] };
-      } else {
-        var m = me[mk++ % me.length]; item = { type: 'crowd', e: m[0], q: m[1], o: m[2] };
-      }
+      if (t === 'type') { var q = ty[a++ % ty.length]; item = { type: 'type', e: q[0], q: q[1], a: q[2] }; }
+      else if (t === 'mimica') { var w = mi[b++ % mi.length]; item = { type: 'mimica', e: w[0], w: w[1], performer: who[pi++ % who.length] }; }
+      else if (t === 'vote') { var v = vo[c++ % vo.length]; item = { type: 'vote', e: v[0], q: v[1] }; }
+      else if (t === 'tap') item = { type: 'tap', e: '🎁', q: '¡Toca el regalo lo más rápido que puedas!' };
+      else if (t === 'react') item = { type: 'react', e: '🚦', q: '¡Toca cuando la luz se ponga VERDE! Si te adelantas, pierdes.' };
+      else if (t === 'show') { var r = re[d++ % re.length]; item = { type: 'show', e: r[0], q: r[1], performer: who[pi++ % who.length] }; }
+      else if (t === 'find') {
+        var an = shuffle(ANIMALES), k2 = Math.max(2, Math.min(5, Math.floor(n / 2))), nums = shuffle(Array.from({ length: 60 }, function (_, i) { return i + 1; })), teams = [], sp = shuffle(playerIds);
+        for (var x = 0; x < k2; x++) teams.push({ e: an[x][0], name: an[x][1], m: [] });
+        sp.forEach(function (id, ix) { teams[ix % k2].m.push([id, nums.pop()]); });
+        item = { type: 'find', e: '🔎', q: '¡Encuentren a su manada!', teams: teams };
+      } else if (t === 'duel') {
+        var ids = shuffle(playerIds), pairs = [];
+        for (var k = 0; k < ids.length; k += 2) pairs.push([ids[k], ids[k + 1] || 'bot']);
+        item = { type: 'duel', e: '⚔️', q: '¡Duelo! Toca más rápido que tu rival', pairs: pairs, botRate: Math.round((4 + Math.random() * 2.4) * 10) / 10 };
+      } else { var m = ig[e++ % ig.length]; item = { type: 'match', e: m[0], q: m[1] }; }
       if (idx === total - 1) item.mult = 2;
       plan.push(item);
     });
     return plan;
   }
-  return { TRIVIA: TRIVIA, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, MENTE: MENTE, buildPlan: buildPlan };
+  return { ESCRIBE: ESCRIBE, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, IGUAL: IGUAL, buildPlan: buildPlan };
 })();
