@@ -1,3 +1,14 @@
+# Modo actual: P2P sin cuentas (publicado)
+
+La versión publicada **no usa Firebase**: `rtdb-shim.js` implementa la API que usa `app.js` y el navegador del anfitrión actúa como servidor de la sala; los jugadores se conectan por WebRTC con el broker gratuito de PeerJS (`vendor/peerjs.min.js`). No hay cuentas, claves ni base de datos que configurar.
+
+- El anfitrión debe mantener su pestaña abierta durante la partida (si la recarga, la sala se restaura desde su navegador).
+- Las reglas básicas (solo el anfitrión controla el estado, una respuesta por jugador y pregunta, plazo del servidor) se aplican en el navegador del anfitrión, no en un servidor independiente.
+- Prueba local de 3 navegadores y 20 rondas: `tests/e2e-p2p.cjs` (requiere `peer` y `playwright-core`).
+- El código de Firebase (`vendor/firebase-*`, `database.rules.json`, guía) se conserva por si luego se quiere migrar: basta restaurar los scripts de Firebase en `index.html` y rellenar `firebase-config.js`.
+
+---
+
 # Desafío Bíblico · Cristo en nosotros
 
 Juego web original de preguntas y reflexión cristiana para proyectar desde un computador y jugar desde celulares. 20 afirmaciones, 77 versículos íntegros RV1909, explicaciones y aplicaciones cotidianas.
