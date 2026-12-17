@@ -6,7 +6,8 @@
  * desde su propio navegador). Reglas básicas se aplican en el anfitrión (ver Server.validate). */
 (function () {
   'use strict';
-  var PREFIX = 'bib1-';
+  var CFG = window.BIB_CFG || {};
+  var PREFIX = CFG.prefix || 'bib1-', SESSKEY = CFG.sessionKey || 'bib-session', ROOMKEY = CFG.roomKey || 'bib-room-', UIDKEY = CFG.uidKey || 'bib-uid';
   var clone = function (v) { return v == null ? null : JSON.parse(JSON.stringify(v)); };
   var parts = function (p) { return String(p || '').split('/').filter(Boolean); };
   var rand = function () { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); };
@@ -45,12 +46,14 @@
   }
   Server.prototype.hostUid = function () { return this.tree && this.tree.meta ? this.tree.meta.host : null; };
   Server.prototype.canRead = function (s, path) {
+    if (CFG.canRead) return CFG.canRead(this, s, parts(path));
     if (s.uid && s.uid === this.hostUid()) return true;
     var ps = parts(path);
     if (ps[0] === 'answers') return ps.length >= 3 && ps[2] === s.uid;
     return true;
   };
   Server.prototype.validate = function (s, ps, value) {
+    if (CFG.validate) return CFG.validate(this, s, ps, value, { getAt: getAt, err: err });
     var deny = function () { throw err('PERMISSION_DENIED', 'Acción rechazada'); };
     var isHost = !!s.uid && s.uid === this.hostUid(), st = this.tree && this.tree.state;
     if (!ps.length) { if (value == null && isHost) return; deny(); }
@@ -102,7 +105,7 @@
     });
   };
   Server.prototype.persist = function () {
-    try { if (this.tree) localStorage.setItem('bib-room-' + this.pin, JSON.stringify(this.tree)); else localStorage.removeItem('bib-room-' + this.pin); } catch (e) {}
+    try { if (this.tree) localStorage.setItem(ROOMKEY + this.pin, JSON.stringify(this.tree)); else localStorage.removeItem(ROOMKEY + this.pin); } catch (e) {}
   };
   Server.prototype.close = function () { try { this.hostPeer.destroy(); } catch (e) {} };
 
@@ -150,9 +153,9 @@
       var h = this;
       if (h.links[pin]) return h.links[pin].promise;
       var saved = null;
-      try { saved = JSON.parse(sessionStorage.getItem('bib-session') || 'null'); } catch (e) {}
+      try { saved = JSON.parse(sessionStorage.getItem(SESSKEY) || 'null'); } catch (e) {}
       var resume = null;
-      try { if (saved && saved.role === 'host' && saved.pin === pin && saved.uid === h.uid) resume = JSON.parse(localStorage.getItem('bib-room-' + pin) || 'null'); } catch (e) {}
+      try { if (saved && saved.role === 'host' && saved.pin === pin && saved.uid === h.uid) resume = JSON.parse(localStorage.getItem(ROOMKEY + pin) || 'null'); } catch (e) {}
       var rec = { local: false, open: false, fail: null };
       h.links[pin] = rec;
       if (resume && resume.meta && resume.meta.host === h.uid) {
@@ -303,8 +306,8 @@
     setPersistence: function () { return Promise.resolve(); },
     onAuthStateChanged: function (cb) { var t = setTimeout(function () { cb(auth.currentUser); }, 0); return function () { clearTimeout(t); }; },
     signInAnonymously: function () {
-      var id; try { id = sessionStorage.getItem('bib-uid'); } catch (e) {}
-      if (!id) { id = 'u' + rand() + rand(); try { sessionStorage.setItem('bib-uid', id); } catch (e) {} }
+      var id; try { id = sessionStorage.getItem(UIDKEY); } catch (e) {}
+      if (!id) { id = 'u' + rand() + rand(); try { sessionStorage.setItem(UIDKEY, id); } catch (e) {} }
       hub.uid = id;
       return hub.ensureClient().then(function () { auth.currentUser = { uid: id }; return auth.currentUser; });
     }

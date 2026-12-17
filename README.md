@@ -1,3 +1,10 @@
+# Fiesta Navideña (juego principal en la raíz)
+
+La raíz del sitio es ahora **Fiesta Navideña**: trivia fácil de Navidad y cultura general, mímica (un jugador actúa y los demás adivinan) y votaciones locas, con podios parciales y final con premios calculados con los datos reales de la partida. El Desafío Bíblico sigue disponible en `biblico/`.
+
+- Archivos: `index.html`, `nav.css`, `nav.js`, `nav-content.js`, `nav-config.js` (reglas de la sala) y la capa P2P `rtdb-shim.js`.
+- Prueba local de 4 navegadores (anfitrión + 3 jugadores, 8 rondas): `tests/e2e-nav.cjs`.
+
 # Modo actual: P2P sin cuentas (publicado)
 
 La versión publicada **no usa Firebase**: `rtdb-shim.js` implementa la API que usa `app.js` y el navegador del anfitrión actúa como servidor de la sala; los jugadores se conectan por WebRTC con el broker gratuito de PeerJS (`vendor/peerjs.min.js`). No hay cuentas, claves ni base de datos que configurar.
