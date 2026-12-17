@@ -87,22 +87,61 @@ window.NAV = (function () {
   ];
   // Preguntas de respuesta escrita (sin opciones): [emoji, pregunta, [respuestas aceptadas]]
   var ESCRIBE = [
-    ['🦌', '¿Qué animales tiran del trineo de Papá Noel?', ['renos', 'reno']], ['🎅', '¿De qué color es el traje de Papá Noel?', ['rojo', 'rojo y blanco']],
-    ['⭐', '¿Qué se pone en la punta del árbol de Navidad?', ['estrella', 'una estrella']], ['🔔', 'Completa la canción: "Jingle ..."', ['bells']],
-    ['🌙', '¿Qué día de diciembre es Nochebuena? (el número)', ['24', 'veinticuatro']], ['🥣', '¿Qué postre colombiano se come con buñuelos?', ['natilla']],
-    ['🕯️', 'El 7 de diciembre se prenden las...', ['velitas', 'velas', 'velitas de colores']], ['🥕', '¿Qué lleva de nariz un muñeco de nieve?', ['zanahoria', 'una zanahoria']],
-    ['🧝', '¿Quiénes ayudan a Papá Noel a hacer los juguetes?', ['elfos', 'los elfos', 'duendes']], ['💚', '¿Qué personaje verde odiaba la Navidad?', ['grinch', 'el grinch']],
-    ['🔴', '¿Cómo se llama el reno de nariz roja?', ['rodolfo']], ['🏙️', '¿Cuál es la capital de Colombia?', ['bogota']],
-    ['🗼', '¿En qué país está la Torre Eiffel?', ['francia']], ['🐘', '¿Cuál es el animal terrestre más grande?', ['elefante', 'el elefante']],
-    ['🪐', '¿Qué planeta tiene anillos muy famosos?', ['saturno']], ['🐝', '¿Qué animal hace la miel?', ['abeja', 'la abeja', 'abejas']],
-    ['➕', '¿Cuánto es 5 + 5?', ['10', 'diez']], ['🌞', '¿Qué astro nos da luz de día?', ['sol', 'el sol']],
-    ['🐶', '¿Qué animal dice "guau"?', ['perro', 'el perro']], ['🐮', '¿Qué animal nos da la leche?', ['vaca', 'la vaca']],
-    ['⚽', '¿Cuántos jugadores tiene un equipo de fútbol en la cancha?', ['11', 'once']], ['🌊', '¿Cuál es el océano más grande?', ['pacifico', 'el pacifico']],
-    ['📅', '¿Cuántos meses tiene un año?', ['12', 'doce']], ['🕷️', '¿Cuántas patas tiene una araña?', ['8', 'ocho']],
-    ['🌲', '¿Qué árbol se usa más como árbol de Navidad?', ['pino', 'el pino', 'abeto']], ['🎆', 'El 31 de diciembre se celebra el Fin de...', ['ano', 'año', 'fin de ano']],
-    ['🎹', '¿Qué instrumento tiene teclas blancas y negras?', ['piano', 'el piano']], ['🍇', '¿Qué fruta se come con 12 deseos en Año Nuevo?', ['uvas', 'las uvas']],
-    ['🧊', 'El hielo es agua en estado...', ['solido']], ['🎤', '¿Cómo se llama la persona que canta?', ['cantante']],
-    ['🏠', '¿Por dónde dicen que entra Papá Noel a las casas?', ['chimenea', 'la chimenea', 'por la chimenea']], ['🍬', '¿Qué dulce navideño tiene forma de bastón?', ['caramelo', 'baston de caramelo']]
+    ["\ud83e\udde0", "Cuanto más me quitas, más grande me hago. ¿Qué soy?", ["hueco", "agujero", "un hueco", "un agujero", "el hueco"]],
+    ["\ud83e\udde0", "Tengo ciudades pero no casas, montañas pero no árboles y agua pero no peces. ¿Qué soy?", ["mapa", "un mapa", "el mapa"]],
+    ["\ud83e\udde0", "¿Qué se rompe cada vez que lo nombras?", ["silencio", "el silencio"]],
+    ["\ud83e\udde0", "¿Cuál es el único mamífero capaz de volar de verdad?", ["murcielago", "el murcielago"]],
+    ["\ud83e\udde0", "¿Cuántos corazones tiene un pulpo?", ["3", "tres"]],
+    ["\ud83e\udde0", "¿Cuál es la capital de Australia?", ["canberra"]],
+    ["\ud83e\udde0", "¿Qué elemento químico tiene el símbolo Au?", ["oro", "el oro"]],
+    ["\ud83e\udde0", "¿En qué año pisó el ser humano la Luna por primera vez?", ["1969"]],
+    ["\ud83e\udde0", "¿Cómo se llama el gran río colombiano que nace en el Macizo Colombiano y desemboca cerca de Barranquilla?", ["magdalena", "rio magdalena", "el magdalena", "el rio magdalena"]],
+    ["\ud83e\udde0", "¿Quién pintó “La noche estrellada”?", ["van gogh", "vangogh", "vincent van gogh", "gogh"]],
+    ["\ud83e\udde0", "¿Cuál es el hueso más largo del cuerpo humano?", ["femur", "el femur"]],
+    ["\ud83e\udde0", "¿Cuántos lados tiene un dodecágono?", ["12", "doce"]],
+    ["\ud83e\udde0", "Escribe en cifras el número romano MCMXC", ["1990"]],
+    ["\ud83e\udde0", "¿Cuánto es 15 × 15?", ["225"]],
+    ["\ud83e\udde0", "¿Cuál es el planeta más caliente del sistema solar?", ["venus"]],
+    ["\ud83e\udde0", "¿Cuál es el país más pequeño del mundo?", ["vaticano", "ciudad del vaticano", "el vaticano"]],
+    ["\ud83e\udde0", "¿En qué ciudad colombiana se celebra el Carnaval de Negros y Blancos?", ["pasto", "san juan de pasto"]],
+    ["\ud83e\udde0", "¿En qué país nació la tradición del árbol de Navidad decorado?", ["alemania"]],
+    ["\ud83e\udde0", "¿Cuántos renos tiene Santa en el poema clásico, sin contar a Rodolfo?", ["8", "ocho"]],
+    ["\ud83e\udde0", "¿En qué país es tradición comer pollo frito de KFC en Navidad?", ["japon"]],
+    ["\ud83e\udde0", "¿De qué país es originaria la flor de Pascua (poinsettia)?", ["mexico"]],
+    ["\ud83e\udde0", "¿Cuántos huesos tiene aproximadamente un adulto?", ["206"]],
+    ["\ud83e\udde0", "Si tienes 3 manzanas y te quitas 2, ¿cuántas manzanas tienes tú?", ["2", "dos"]],
+    ["\ud83e\udde0", "¿Qué número escrito en letras tiene tantas letras como su valor? (del 1 al 9)", ["5", "cinco"]],
+    ["\ud83e\udde0", "¿Cuál es el gas más abundante del aire que respiramos?", ["nitrogeno", "el nitrogeno"]],
+    ["\ud83e\udde0", "¿Quién escribió “Cien años de soledad”?", ["gabriel garcia marquez", "garcia marquez", "gabo", "gabriel marquez"]],
+    ["\ud83e\udde0", "¿Cuántos minutos tiene un día completo?", ["1440"]],
+    ["\ud83e\udde0", "¿De qué color es en realidad la caja negra de un avión?", ["naranja", "anaranjado", "naranja fosforescente"]],
+    ["\ud83e\udde0", "¿Cuál es la moneda de Japón?", ["yen", "el yen"]],
+    ["\ud83e\udde0", "¿Qué ciudad colombiana es conocida como la Ciudad de la Eterna Primavera?", ["medellin"]],
+    ["\ud83e\udde0", "¿Cuántos dedos hay en total en 5 manos?", ["25", "veinticinco"]],
+    ["\ud83e\udde0", "Ordena las letras de ROMA para formar un sentimiento", ["amor", "el amor"]],
+    ["\ud83e\udde0", "¿Qué número sigue? 1, 1, 2, 3, 5, 8, …", ["13", "trece"]],
+    ["\ud83e\udde0", "¿Qué número sigue? 2, 6, 12, 20, 30, …", ["42", "cuarenta y dos"]],
+    ["\ud83e\udde0", "¿Cuál es la capital de Canadá?", ["ottawa", "otawa"]],
+    ["\ud83e\udde0", "¿Cuántos jugadores hay en la cancha en total en un partido de fútbol (los dos equipos)?", ["22", "veintidos"]],
+    ["\ud83e\udde0", "¿Cuál es el número más alto en una ruleta europea?", ["36", "treinta y seis"]],
+    ["\ud83e\udde0", "¿Cuál es el único país de Sudamérica con costas en el Pacífico y en el Caribe?", ["colombia"]],
+    ["\ud83e\udde0", "¿Cuál es el océano que baña la costa de Nariño?", ["pacifico", "el pacifico", "oceano pacifico"]],
+    ["\ud83e\udde0", "¿Cuántos colores tiene el arcoíris clásico?", ["7", "siete"]]
+  ];
+  // Todos actúan a la vez y luego votan por el mejor
+  var PERFORM = [
+    ["🐧", "Actúen como un pingüino que acaba de perder su regalo de Navidad"],
+    ["🎅", "Imiten a Papá Noel atascado en la chimenea"],
+    ["🦌", "Sean un reno borracho de galletas intentando despegar"],
+    ["🎄", "Actúen como un árbol de Navidad al que le prenden las luces"],
+    ["🎁", "Reaccionen como si abrieran el peor regalo del mundo… pero con una sonrisa falsa"],
+    ["🕺", "Hagan el baile más ridículo de la fiesta de fin de año"],
+    ["📺", "Sean un presentador de noticias anunciando que se acabó el pavo"],
+    ["🤖", "Actúen como un robot de Navidad con la batería baja"],
+    ["🍗", "Imiten a alguien que llega tarde a la cena y todo se acabó"],
+    ["⛄", "Sean un muñeco de nieve que siente el primer rayito de sol"],
+    ["🎤", "Canten un villancico como si fuera una ópera dramática (¡sin letra, tarareando!)"],
+    ["🧦", "Muestren la cara al descubrir calcetines de regalo, por décima vez"]
   ];
   var ANIMALES = [['🐧', 'Pingüino'], ['🦊', 'Zorro'], ['🐼', 'Panda'], ['🐯', 'Tigre'], ['🐸', 'Rana'], ['🐵', 'Mono'], ['🦄', 'Unicornio'], ['🐻', 'Oso']];
   // Piensa igual: ¡gana puntos quien escribe lo mismo que los demás!
@@ -114,20 +153,21 @@ window.NAV = (function () {
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
-    var n = playerIds.length, pattern = ['type', 'duel', 'find', 'match', 'react', 'mimica', 'tap', 'show', 'vote'], types = [];
+    var n = playerIds.length, pattern = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote'], types = [];
     for (var i = 0; i < total; i++) {
       var t = pattern[i % pattern.length];
-      if (t === 'mimica' && n < 2) t = 'type';
+      if (t === 'perform' && n < 3) t = 'match';
       if (t === 'find' && n < 4) t = 'type';
       if (t === 'show' && n < 2) t = 'match';
       if (t === 'vote' && n < 3) t = 'match';
       types.push(t);
     }
-    var ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), who = shuffle(playerIds);
+    var ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), pf = shuffle(PERFORM), who = shuffle(playerIds);
     var a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
     types.forEach(function (t, idx) {
       var item;
-      if (t === 'type') { var q = ty[a++ % ty.length]; item = { type: 'type', e: q[0], q: q[1], a: q[2] }; }
+      if (t === 'type') { var q = ty[a++ % ty.length]; item = { type: 'type', e: ['🧠', '🤔', '💡', '🎯', '🧩'][idx % 5], q: q[1], a: q[2] }; }
+      else if (t === 'perform') { var pp = pf[b++ % pf.length]; item = { type: 'perform', e: pp[0], q: pp[1] }; }
       else if (t === 'mimica') { var w = mi[b++ % mi.length]; item = { type: 'mimica', e: w[0], w: w[1], performer: who[pi++ % who.length] }; }
       else if (t === 'vote') { var v = vo[c++ % vo.length]; item = { type: 'vote', e: v[0], q: v[1] }; }
       else if (t === 'tap') item = { type: 'tap', e: '🎁', q: '¡Toca el regalo lo más rápido que puedas!' };
@@ -148,5 +188,5 @@ window.NAV = (function () {
     });
     return plan;
   }
-  return { ESCRIBE: ESCRIBE, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, IGUAL: IGUAL, buildPlan: buildPlan };
+  return { PERFORM: PERFORM, ESCRIBE: ESCRIBE, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, IGUAL: IGUAL, buildPlan: buildPlan };
 })();

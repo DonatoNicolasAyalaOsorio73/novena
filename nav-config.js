@@ -20,7 +20,8 @@ window.BIB_CFG = {
       case 'players':
         if (ps.length !== 2 || ps[1] !== s.uid || !st || st.phase !== 'lobby' || u.getAt(t, ps) != null) deny();
         if (!value || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 16 ||
-            typeof value.avatar !== 'string' || value.avatar.length > 8) deny();
+            typeof value.avatar !== 'string' || value.avatar.length > 8 ||
+            (value.color != null && !/^#[0-9a-f]{6}$/i.test(String(value.color))) || (value.acc != null && (typeof value.acc !== 'string' || value.acc.length > 8))) deny();
         return;
       case 'taps': {
         var prev = u.getAt(t, ps), cap = st && st.duration ? st.duration * 14 : 0;
@@ -35,7 +36,8 @@ window.BIB_CFG = {
         var ty = st.type, text = function () { return typeof value.choice === 'string' && value.choice.trim().length > 0 && value.choice.length <= 40; };
         if (ty === 'mimica') { if (st.performer !== s.uid || typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); return; }
         if (st.performer === s.uid) deny();
-        if (ty === 'vote') { if (typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); }
+        if (ty === 'perform' && !st.voting) deny();
+        if (ty === 'vote' || ty === 'perform') { if (typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); }
         else if (ty === 'react') { if (value.choice !== 0) deny(); }
         else if (ty === 'show') { if (!Number.isInteger(value.choice) || value.choice < 0 || value.choice > 4) deny(); }
         else if (ty === 'type' || ty === 'match' || ty === 'find') { if (!text()) deny(); }

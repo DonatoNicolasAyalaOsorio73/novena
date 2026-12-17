@@ -33,8 +33,9 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
     console.log('find teams',Object.entries(g).map(([a,m])=>a+':'+m.map(x=>x.num).join(',')).join(' | '));
     await ps[0][1].screenshot({path:SHOT+'/secret-find.png'});
     for(const m of Object.values(g)){const seq=m.map(x=>x.num).sort((a,b)=>a-b).join(' ');await m[0].p.fill('#txt',seq);await m[0].p.click('#ans button');}
-  } else if(ty==='mimica'){
-    for(const [n,p] of ps){const b=await p.$('[data-v]');if(b){await p.screenshot({path:SHOT+'/secret-mimica.png'});await b.click();}}
+  } else if(ty==='perform'){
+    await host.waitForSelector('#tovote');await ps[0][1].screenshot({path:SHOT+'/perform-player.png'});await host.click('#tovote');
+    for(const [n,p] of ps){await p.waitForSelector('button.opt',{timeout:10000});await p.click('button.opt');}
   } else if(ty==='show'){
     for(const [n,p] of ps){const b=await p.$$('.starbtn');if(b.length)await b[3].click();}
   } else if(ty==='vote'){
