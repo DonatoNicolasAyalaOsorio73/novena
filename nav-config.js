@@ -7,6 +7,7 @@ window.BIB_CFG = {
     if (s.uid && s.uid === srv.hostUid()) return true;
     if (!ps.length || ps[0] === 'plan') return false;
     if (ps[0] === 'secret') return ps.length >= 2 && ps[1] === s.uid;
+    if (ps[0] === 'taps') return false;
     if (ps[0] === 'answers') return ps.length >= 3 && ps[2] === s.uid;
     return true;
   },
@@ -22,12 +23,21 @@ window.BIB_CFG = {
         if (!value || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 16 ||
             typeof value.avatar !== 'string' || value.avatar.length > 8) deny();
         return;
+      case 'taps': {
+        var prev = u.getAt(t, ps), cap = st && st.duration ? st.duration * 14 : 0;
+        if (isHost || ps.length !== 3 || ps[2] !== s.uid || !st || st.phase !== 'play' || st.type !== 'tap' || String(st.round) !== ps[1] ||
+            Date.now() < st.startedAt - 300 || Date.now() > st.deadline + 700 || !Number.isInteger(value) || value < 0 || value > cap || (prev != null && value < prev)) deny();
+        return;
+      }
       case 'answers': {
         if (isHost || ps.length !== 3 || ps[2] !== s.uid || !st || st.phase !== 'play' || String(st.round) !== ps[1] ||
-            Date.now() > st.deadline + 500 || u.getAt(t, ps) != null || !value || !t.players || !t.players[s.uid]) deny();
+            Date.now() < st.startedAt - 300 || Date.now() > st.deadline + 500 || u.getAt(t, ps) != null || !value || !t.players || !t.players[s.uid]) deny();
         if (st.performer === s.uid) deny();
         if (st.type === 'vote') { if (typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); }
-        else if (!Number.isInteger(value.choice) || value.choice < 0 || !st.q || value.choice >= st.q.o.length) deny();
+        else if (st.type === 'react') { if (value.choice !== 0) deny(); }
+        else if (st.type === 'show') { if (!Number.isInteger(value.choice) || value.choice < 0 || value.choice > 4) deny(); }
+        else if (st.type === 'tap') deny();
+        else if (!Number.isInteger(value.choice) || value.choice < 0 || !st.q || !st.q.o || value.choice >= st.q.o.length) deny();
         return;
       }
       default: deny();

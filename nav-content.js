@@ -70,17 +70,34 @@ window.NAV = (function () {
     ['🧝', '¿Quién sería el mejor elfo ayudante?'], ['🌟', '¿A quién le tocaría el mejor regalo?'],
     ['📸', '¿Quién sale mejor en las fotos?'], ['🎭', '¿Quién es el mejor actor o actriz?']
   ];
+  // [emoji, reto para actuar frente a todos]
+  var RETOS = [
+    ['🦌', 'Baila como un reno durante 10 segundos'], ['🎅', 'Haz tu mejor imitación de Papá Noel'], ['🤖', 'Canta un villancico con voz de robot'],
+    ['🐧', 'Camina como un pingüino por la sala'], ['⛄', 'Actúa como un muñeco de nieve que se derrite'], ['😂', 'Cuenta un chiste navideño'],
+    ['🧝', 'Imita a un elfo con muchísimo trabajo'], ['🎁', 'Actúa como un regalo que no quiere ser abierto'], ['🎄', 'Posa como el árbol de Navidad más elegante'],
+    ['😲', 'Haz tu cara de sorpresa al abrir el mejor regalo'], ['📺', 'Presenta las noticias de la Navidad como reportero'], ['💃', 'Inventa un baile de Año Nuevo']
+  ];
+  // [emoji, pregunta, [4 opciones]] sin respuesta correcta: gana la mayoría
+  var MENTE = [
+    ['🎁', '¿Cuál es el mejor regalo?', ['Videojuegos', 'Ropa', 'Juguetes', 'Dinero']], ['🍽️', '¿Qué es lo mejor de la cena?', ['El postre', 'El plato fuerte', 'Las galletas', 'La bebida']],
+    ['🎶', '¿Qué no puede faltar en Navidad?', ['Villancicos', 'Luces', 'El árbol', 'La familia']], ['⏰', '¿A qué hora se abren los regalos?', ['A medianoche', 'Al amanecer', 'Después de cenar', 'Apenas se pueda']],
+    ['🌡️', '¿Qué clima prefieres en Navidad?', ['Con nieve', 'Con sol', 'Con lluvia', 'Con brisa']], ['🥣', '¿Qué postre elegirías?', ['Natilla', 'Buñuelos', 'Galletas', 'Helado']],
+    ['🎄', '¿Cuándo se arma el árbol?', ['En noviembre', 'Primera semana de diciembre', 'El 24', 'Nunca']], ['🧦', '¿Qué es el peor regalo?', ['Calcetines', 'Una agenda', 'Un jabón', 'Una corbata']],
+    ['🐾', '¿Qué mascota sería el mejor reno?', ['Un perro', 'Un gato', 'Un caballo', 'Un conejo']], ['🎬', '¿Qué plan es mejor?', ['Ver películas', 'Jugar juegos', 'Bailar', 'Cantar']]
+  ];
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
-    var n = playerIds.length, pattern = ['trivia', 'mimica', 'trivia', 'vote'], types = [];
+    var n = playerIds.length, pattern = ['trivia', 'tap', 'mimica', 'crowd', 'react', 'trivia', 'show', 'vote'], types = [];
     for (var i = 0; i < total; i++) {
       var t = pattern[i % pattern.length];
       if (t === 'mimica' && n < 2) t = 'trivia';
-      if (t === 'vote' && n < 3) t = 'trivia';
+      if (t === 'show' && n < 2) t = 'crowd';
+      if (t === 'vote' && n < 3) t = 'crowd';
       types.push(t);
     }
-    var tr = shuffle(TRIVIA), mi = shuffle(MIMICA), vo = shuffle(VOTO), who = shuffle(playerIds), ti = 0, mj = 0, vk = 0, pi = 0, plan = [];
+    var tr = shuffle(TRIVIA), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), me = shuffle(MENTE), who = shuffle(playerIds);
+    var ti = 0, mj = 0, vk = 0, rk = 0, mk = 0, pi = 0, plan = [];
     types.forEach(function (t, idx) {
       var item;
       if (t === 'trivia') {
@@ -90,14 +107,21 @@ window.NAV = (function () {
         var w = mi[mj++ % mi.length], others = shuffle(MIMICA.filter(function (x) { return x[1] !== w[1]; })).slice(0, 3);
         var all = shuffle([w].concat(others)).map(function (x) { return x[0] + ' ' + x[1]; });
         item = { type: 'mimica', e: w[0], w: w[1], o: all, c: all.indexOf(w[0] + ' ' + w[1]), performer: who[pi++ % who.length] };
+      } else if (t === 'vote') {
+        var v = vo[vk++ % vo.length]; item = { type: 'vote', e: v[0], q: v[1] };
+      } else if (t === 'tap') {
+        item = { type: 'tap', e: '🎁', q: '¡Toca el regalo lo más rápido que puedas!' };
+      } else if (t === 'react') {
+        item = { type: 'react', e: '🚦', q: '¡Toca cuando la luz se ponga VERDE! Si te adelantas, pierdes.' };
+      } else if (t === 'show') {
+        var r = re[rk++ % re.length]; item = { type: 'show', e: r[0], q: r[1], performer: who[pi++ % who.length] };
       } else {
-        var v = vo[vk++ % vo.length];
-        item = { type: 'vote', e: v[0], q: v[1] };
+        var m = me[mk++ % me.length]; item = { type: 'crowd', e: m[0], q: m[1], o: m[2] };
       }
       if (idx === total - 1) item.mult = 2;
       plan.push(item);
     });
     return plan;
   }
-  return { TRIVIA: TRIVIA, MIMICA: MIMICA, VOTO: VOTO, buildPlan: buildPlan };
+  return { TRIVIA: TRIVIA, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, MENTE: MENTE, buildPlan: buildPlan };
 })();

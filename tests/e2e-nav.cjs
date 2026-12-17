@@ -17,12 +17,21 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
  const types=[];
  for(let i=0;i<8;i++){
   await host.waitForSelector('#app[data-phase="play"]',{timeout:20000});const ty=await host.getAttribute('#app','data-type');types.push(ty);
-  for(const [n,p] of ps)await p.waitForSelector('.secret, button.opt:not([disabled])',{timeout:15000});
-  if(i<3){await host.screenshot({path:SHOT+'/play-host-'+ty+'.png'});await ps[0][1].screenshot({path:SHOT+'/play-player-'+ty+'.png'});}
-  for(const [n,p] of ps){ if(await p.$('.secret')){ if(i<3)await p.screenshot({path:SHOT+'/secret.png'}); continue;} const btns=await p.$$('button.opt');await btns[Math.floor(Math.random()*btns.length)].click();}
+  const SEL='.secret, button.opt:not([disabled]), .starbtn, #tapbtn, #light';
+  for(const [n,p] of ps)await p.waitForSelector(SEL,{timeout:15000});
+  if(i<8){await host.screenshot({path:SHOT+'/play-host-'+ty+'.png'});await ps[0][1].screenshot({path:SHOT+'/play-player-'+ty+'.png'});}
+  if(ty==='tap'){let k=0;for(const [n,p] of ps){k++;for(let t=0;t<5+k*4;t++)await p.click('#tapbtn',{delay:5});}}
+  else if(ty==='react'){
+    // el primero se adelanta (salida en falso), los otros esperan la luz verde
+    await ps[0][1].click('#light');
+    for(const [n,p] of ps.slice(1)){await p.waitForSelector('#light.go',{timeout:12000});await p.click('#light');}
+  } else {
+    for(const [n,p] of ps){ if(await p.$('.secret')){ if(i<8)await p.screenshot({path:SHOT+'/secret-'+ty+'.png'}); continue;}
+      const btns=await p.$$('button.opt:not([disabled]), .starbtn');await btns[Math.floor(Math.random()*btns.length)].click();}
+  }
   await host.waitForSelector('#app[data-phase="reveal"]',{timeout:20000});
   await ps[0][1].waitForSelector('.res',{timeout:10000});
-  if(i<3){await host.screenshot({path:SHOT+'/reveal-host-'+ty+'.png'});await ps[0][1].screenshot({path:SHOT+'/reveal-player-'+ty+'.png'});}
+  if(i<8){await host.screenshot({path:SHOT+'/reveal-host-'+ty+'.png'});await ps[0][1].screenshot({path:SHOT+'/reveal-player-'+ty+'.png'});}
   await host.click('#next');
   await host.waitForFunction(()=>['play','podium','finished'].includes(document.querySelector('#app').dataset.phase),null,{timeout:15000});
   if(await host.getAttribute('#app','data-phase')==='podium'){console.log('mid podium after round',i+1);await host.waitForTimeout(3500);await host.screenshot({path:SHOT+'/podium-mid.png'});await host.click('#next');}
