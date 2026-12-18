@@ -296,3 +296,10 @@ input{font-size:16px}
 .introex{font-size:1.05rem;opacity:.8;margin:6px 0}
 @media (max-width:360px){.cgrid{font-size:1.35rem}.hopts{grid-template-columns:1fr}}
 .chaintxt{font-size:1.9rem;font-weight:900;text-align:center;margin-top:4px}.chaintxt b{color:#ffe14d;font-size:2.3rem;margin-left:6px}
+
+/* v10: sacar jugadores, presencia */
+.mate{position:relative}.mate .kick{margin-left:6px;border:0;border-radius:50%;width:22px;height:22px;line-height:22px;padding:0;background:rgba(229,50,45,.9);color:#fff;font-size:.75rem;cursor:pointer}
+.mate.off{opacity:.45}
+.psheet{position:fixed;inset:0;z-index:60;background:rgba(20,30,60,.45);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+.pcard{width:min(520px,100%);max-height:80vh;overflow:auto;background:#fff;border-radius:26px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.prow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(0,0,0,.07)}.prow b{flex:1}.prow.off b{opacity:.5}

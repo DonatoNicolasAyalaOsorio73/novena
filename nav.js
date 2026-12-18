@@ -3,7 +3,7 @@
 const $ = s => document.querySelector(s), app = $('#app');
 const h = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AV = ['🦌', '🎅', '🤶', '🧝', '⛄', '🐧', '🦊', '🐻', '🐼', '🐸', '🦄', '🐯', '🐶', '🐱', '🐵', '🦉'];
-const MODE = { type: ['✍️', 'Escribe y gana'], duel: ['⚔️', 'Duelo VS'], find: ['🔎', 'Encuentra tu manada'], match: ['🧩', 'Piensa igual'], react: ['🚦', 'Reflejos'], tap: ['👆', '¡Tap tap!'], show: ['🌟', 'Reto estrella'], perform: ['🎭', 'Todos actúan'], estima: ['📏', 'Adivina la cifra'], pair: ['🤝', 'Busca a tu pareja'], odd: ['🕵️', 'El intruso'], frase: ['🧩', 'Frase en pedazos'], memo: ['🧠', 'Memoria navideña'], speed: ['⌨️', 'Escribe veloz'], vote: ['🗳️', 'Votación loca'], quick: ['⚡', 'Pregunta rápida'], complete: ['✏️', 'Completa la frase'], vf: ['❓', 'Verdadero o falso'], color: ['🎨', '¿De qué color?'], count: ['🔢', 'Cuenta rápido'], chain: ['🔗', 'Busca tu número'], high: ['🔝', 'El número más alto'] };
+const MODE = { duel: ['⚔️', 'Duelo VS'], react: ['🚦', 'Reflejos'], tap: ['👆', '¡Tap tap!'], show: ['🌟', 'Reto estrella'], perform: ['🎭', 'Todos actúan'], pair: ['🤝', 'Busca a tu pareja'], odd: ['🕵️', 'El intruso'], memo: ['🧠', 'Memoria navideña'], vote: ['🗳️', 'Votación loca'], quick: ['⚡', 'Pregunta rápida'], complete: ['✏️', 'Completa la frase'], vf: ['❓', 'Verdadero o falso'], color: ['🎨', '¿De qué color?'], count: ['🔢', 'Cuenta rápido'], chain: ['🔗', 'Busca tu número'], high: ['🔝', 'El número más alto'] };
 const MC = ['quick', 'complete', 'vf', 'color', 'count'];
 const COLORHEX = { rojo: '#e5322d', naranja: '#ff8a00', amarillo: '#f2c200', verde: '#1fa64a', azul: '#1f6fe0', morado: '#8a3fd1', rosa: '#ff5fa2', gris: '#8b8b93', blanco: '#ffffff' };
 const DUR = { type: 30, duel: 10, find: 120, match: 25, react: 10, tap: 12, show: 45, mimica: 45, perform: 3600, vote: 25, estima: 30, speed: 25, pair: 75, odd: 75, frase: 110, memo: 30, quick: 20, complete: 20, vf: 12, color: 15, count: 20, chain: 80, high: 60 };
@@ -96,8 +96,8 @@ const avP = p => p ? `<span class="avb" style="--bg:${/^#[0-9a-f]{6}$/i.test(p.c
 const nameOf = id => id === 'bot' ? 'Rodolfo (bot)' : players[id]?.name || '¿?', avOf = id => id === 'bot' ? '🤖' : players[id]?.avatar || '🎅';
 const countP = () => Object.keys(players).length;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-function stash() { sessionStorage.setItem('nav-session', JSON.stringify({ pin, role, uid })); }
-function leave() { const hb = $('#hostbar'); if (hb) hb.style.display = 'none'; disconnect(); clearInterval(tickT); room = null; pin = null; role = null; state = null; players = {}; mine = null; secret = null; answersAll = {}; tapsAll = {}; curItem = null; lastKey = ''; lastBase = ''; sessionStorage.removeItem('nav-session'); history.replaceState(null, '', location.pathname); home(); }
+function stash() { localStorage.setItem('nav-session', JSON.stringify({ pin, role, uid })); }
+function leave() { clearInterval(presT); $('#psheet')?.remove(); const hb = $('#hostbar'); if (hb) hb.style.display = 'none'; disconnect(); clearInterval(tickT); room = null; pin = null; role = null; state = null; players = {}; mine = null; secret = null; answersAll = {}; tapsAll = {}; curItem = null; lastKey = ''; lastBase = ''; localStorage.removeItem('nav-session'); history.replaceState(null, '', location.pathname); home(); }
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^(el|la|los|las|un|una|unos|unas) /, '');
 function lev(a, b) { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
 const isRight = (txt, accepted) => { const t = norm(txt); return !!t && accepted.some(a => { const n = norm(a); return t === n || (n.length >= 5 && lev(t, n) <= 1); }); };
@@ -150,7 +150,7 @@ async function init() {
     await auth.signInAnonymously(); uid = auth.currentUser.uid; ready = true;
     db.ref('.info/serverTimeOffset').on('value', s => offset = s.val() || 0);
     db.ref('.info/connected').on('value', s => { online = !!s.val(); $('#connection').textContent = online ? 'En línea' : 'Reconectando'; $('#connection').classList.toggle('online', online); });
-    let saved; try { saved = JSON.parse(sessionStorage.getItem('nav-session') || 'null'); } catch {}
+    let saved; try { saved = JSON.parse(localStorage.getItem('nav-session') || 'null'); } catch {}
     if (saved?.uid === uid && /^\d{6}$/.test(saved.pin)) {
       const m = (await db.ref('rooms/' + saved.pin + '/meta').once('value')).val();
       if (m && (saved.role === 'host' ? m.host === uid : (await db.ref('rooms/' + saved.pin + '/players/' + uid).once('value')).exists())) { attach(saved.pin, saved.role); return; }
@@ -170,21 +170,30 @@ async function joinRoom(p, name, av, col, acc) {
   p = String(p).trim(); name = String(name).trim();
   if (!/^\d{6}$/.test(p) || !name) throw Error('Revisa el PIN y tu nombre.');
   const r = db.ref('rooms/' + p), m = (await r.child('meta').once('value')).val();
-  if (!m) throw Error('No encontramos esa sala. Revisa el PIN.');
+  if (!m) throw Error('No encontramos esa sala. Revisa el PIN y que la pantalla del anfitrión siga abierta; intenta de nuevo.');
   if (m.host === uid) { attach(p, 'host'); return; }
   const own = r.child('players/' + uid);
+  if ((await r.child('banned/' + uid).once('value')).val()) throw Error('El anfitrión te sacó de esta sala.');
   if (!(await own.once('value')).exists()) {
     const s = (await r.child('state').once('value')).val();
-    if (s?.phase !== 'lobby') throw Error('La partida ya empezó. ¡Pide una nueva sala!');
+    if (s?.phase !== 'lobby') {
+      const all = (await r.child('players').once('value')).val() || {}, hit = Object.entries(all).find(([, q]) => norm(q.name) === norm(name));
+      if (!hit) throw Error('La partida ya empezó. Si ya estabas jugando, escribe el MISMO nombre de antes para volver.');
+      uid = hit[0]; window.__bibHub?.setUid(uid); attach(p, 'player'); return;
+    }
     await own.set({ name, avatar: av || '🎅', color: col || '#e4e8ef', acc: acc || '', joinedAt: firebase.database.ServerValue.TIMESTAMP });
   }
   attach(p, 'player');
 }
+let wasIn = false, presT = null, wl = null;
+async function wake() { try { if (navigator.wakeLock && !document.hidden) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && room) wake(); });
 function attach(p, r) {
+  wasIn = false; wake(); clearInterval(presT); if (r === 'host') presT = setInterval(() => { drawPlayers(); dots(); }, 2500);
   disconnect(); pin = p; role = r; room = db.ref('rooms/' + p); state = null; players = {}; mine = null; secret = null; answersAll = {}; tapsAll = {}; lastKey = ''; lastBase = ''; stash();
   page('<div class="wait"><span class="big">🎁</span><h2>Conectando a la sala ' + h(pin) + '…</h2></div>');
   listen(room.child('state'), s => { const v = s.val(); if (!v) { if (state) { leave(); toast('La sala se cerró.'); } return; } state = v; if (role === 'host' && curRound !== v.round && v.round != null) { const rr = v.round; room.child('plan/' + rr).once('value').then(s => { if (state?.round === rr) { curItem = s.val(); curRound = rr; } }); } render(); });
-  listen(room.child('players'), s => { players = s.val() || {}; if (state?.phase === 'lobby') render(); else if (state) syncLive(); });
+  listen(room.child('players'), s => { players = s.val() || {}; if (role === 'player') { if (players[uid]) wasIn = true; else if (wasIn) { wasIn = false; toast('El anfitrión te sacó de la sala.'); leave(); return; } } if (state?.phase === 'lobby') render(); else if (state) syncLive(); });
   listen(room.child('taps'), s => { tapsAll = s.val() || {}; syncLive(); });
   if (role === 'host') listen(room.child('answers'), s => { answersAll = s.val() || {}; syncLive(); checkAllIn(); });
   else {
@@ -193,11 +202,24 @@ function attach(p, r) {
       const rd = s.val(); if (rd === prev) return; prev = rd; if (stopA) stopA(); if (stopS) stopS(); mine = null; secret = null;
       if (rd != null) {
         stopA = listen(room.child('answers/' + rd + '/' + uid), v => { mine = v.val(); if (state?.phase === 'play' && !introActive) render(); });
-        stopS = listen(room.child('secret/' + uid), v => { secret = v.val(); if (state?.phase === 'play' && !introActive && (state.performer === uid || state.type === 'find' || state.type === 'pair')) render(); });
+        stopS = listen(room.child('secret/' + uid), v => { secret = v.val(); if (state?.phase === 'play' && !introActive && (state.performer === uid || ['find', 'pair', 'chain', 'high', 'odd', 'frase'].includes(state.type))) render(); });
       }
     });
   }
   clearInterval(tickT); tickT = setInterval(tick, 200);
+}
+async function kickPlayer(id) {
+  if (role !== 'host' || !players[id]) return;
+  if (!confirm('¿Sacar a ' + (players[id].name || 'este jugador') + ' de la partida?')) return;
+  try { await room.child('banned/' + id).set(true); await room.child('players/' + id).remove(); } catch (e) { toast(errMsg(e)); }
+}
+const onlineSet = () => role === 'host' && window.__bibHub ? window.__bibHub.online(pin) : {};
+function dots() { const on = onlineSet(); document.querySelectorAll('.mate[data-pid]').forEach(el => el.classList.toggle('off', !on[el.dataset.pid])); }
+function showPlayers() { const el = $('#psheet'); if (el) { el.remove(); return; } const d = document.createElement('div'); d.id = 'psheet'; d.className = 'psheet'; document.body.appendChild(d); drawPlayers(); }
+function drawPlayers() {
+  const el = $('#psheet'); if (!el) return; const on = onlineSet();
+  el.innerHTML = `<div class="pcard"><div class="row spread"><h2>👥 Jugadores</h2><button id="pclose" class="btn ghost">Cerrar</button></div>${Object.entries(players).map(([id, p]) => `<div class="prow ${on[id] ? '' : 'off'}"><span>${avP(p)}</span><b>${h(p.name)}</b><small>${on[id] ? '🟢 conectado' : '🔴 sin conexión'}</small><button class="hbbtn red" data-kick="${h(id)}">Sacar</button></div>`).join('') || '<p class="muted">No hay jugadores</p>'}</div>`;
+  emojify(el); $('#pclose').onclick = () => el.remove(); el.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => kickPlayer(b.dataset.kick));
 }
 async function closeRoom() { if (role === 'host') { if (!confirm('¿Cerrar la sala para todos?')) return; try { await room.remove(); } catch (e) { toast(errMsg(e)); return; } } leave(); }
 
@@ -213,7 +235,7 @@ async function startRound(i, carry) {
   const t0 = Math.round(now()), started = t0 + 3600000, dur = DUR[it.type];
   const st = { phase: 'play', round: i, total: plan.length, type: it.type, introAt: t0, startedAt: started, deadline: started + dur * 1000, duration: dur, ready: false, mult: it.mult || 1, scores: carry.scores, streak: carry.streak, stats: carry.stats, q: { e: it.e, t: it.q || '' } };
   if (MC.includes(it.type)) { st.opts = it.opts; if (it.word) { st.word = it.word; st.wc = it.wc; } if (it.grid) st.grid = it.grid; }
-  if (it.type === 'chain') { const R = it.ring; for (let k = 0; k < R.length; k++) await room.child('secret/' + R[k].id).set({ round: i, e: R[k].e, name: R[(k + 1) % R.length].an, n: R[k].n }); }
+  if (it.type === 'chain') { const R = it.ring; for (let k = 0; k < R.length; k++) await room.child('secret/' + R[k].id).set({ round: i, e: R[k].e, name: R[(k + 1) % R.length].an, n: R[k].n, opts: R[k].opts }); }
   else if (it.type === 'high') { for (const id of playerIds2()) await room.child('secret/' + id).set({ round: i, n: (it.vals || {})[id] ?? 0 }); }
   if (it.type === 'mimica') { st.performer = it.performer; st.q = { e: '🎭', t: '¡' + nameOf(it.performer) + ' va a actuar!' }; await room.child('secret/' + it.performer).set({ round: i, word: it.w, e: it.e }); }
   else if (it.type === 'perform') { st.voting = false; }
@@ -248,9 +270,9 @@ function hostBar() {
   b.style.display = show ? 'flex' : 'none';
   if (!show) return;
   const fin = state.phase === 'finished';
-  b.innerHTML = fin ? '' : `<span class="hb">👑 Control</span><button id="hbskip" class="hbbtn">⏭ Saltar ronda</button><button id="hbend" class="hbbtn red">🏁 Terminar juego</button><button id="hbclose" class="hbbtn">✖ Cerrar sala</button>`;
+  b.innerHTML = fin ? '' : `<span class="hb">👑 Control</span><button id="hbplayers" class="hbbtn">👥 Jugadores</button><button id="hbskip" class="hbbtn">⏭ Saltar ronda</button><button id="hbend" class="hbbtn red">🏁 Terminar juego</button><button id="hbclose" class="hbbtn">✖ Cerrar sala</button>`;
   if (fin) { b.style.display = 'none'; return; }
-  emojify(b); on('hbskip', () => action(skipRound)); on('hbend', () => action(endGame)); on('hbclose', closeRoom);
+  emojify(b); on('hbplayers', showPlayers); on('hbskip', () => action(skipRound)); on('hbend', () => action(endGame)); on('hbclose', closeRoom);
 }
 function expectedIds() {
   if (!state) return [];
@@ -340,7 +362,7 @@ function scoreRound(it, st, answers, pl, taps) {
     }
     case 'chain': {
       const R = it.ring, out = {};
-      R.forEach((p, k) => { const target = R[(k - 1 + R.length) % R.length].n, a = answers[p.id]; if (!pl[p.id]) return; const v = a ? String(a.choice).replace(/\D/g, '') : ''; const ok = v === String(target); if (ok) { gained[p.id] = speed(a); stats[p.id].finds++; } out[p.id] = { ok, target, v }; });
+      R.forEach((p, k) => { const target = R[(k - 1 + R.length) % R.length].n, a = answers[p.id]; if (!pl[p.id]) return; const v = a ? String(p.opts?.[a.choice] ?? '') : '', ok = !!a && a.choice === p.ci; if (ok) { gained[p.id] = speed(a); stats[p.id].finds++; } out[p.id] = { ok, target, v }; });
       res = { ring: R, out }; break;
     }
     case 'high': {
@@ -540,13 +562,14 @@ function lobbyHost() {
   const link = new URL(location.pathname, location.origin); link.searchParams.set('pin', pin);
   page(`<div class="row spread"><span class="pill">📺 Pantalla de la sala</span><button id="exit" class="btn ghost">Cerrar sala</button></div>
   <div class="lobby"><section class="card center"><h2>Entra desde tu celular</h2><p class="muted">Abre la página, toca ▶ y escribe el PIN, o escanea el código</p><div class="pin">${h(pin)}</div><div id="qr" class="qr"></div><p class="muted tiny">${h(link.href)}</p><button id="copy" class="btn ghost" style="margin:0 auto">Copiar enlace</button></section>
-  <section class="card"><h2>${countP()} ${countP() === 1 ? 'jugador listo' : 'jugadores listos'}</h2><div class="crowd">${Object.values(players).map(p => `<span class="mate"><b>${avP(p)}</b>${h(p.name)}</span>`).join('') || '<p class="muted">Esperando a los primeros jugadores…</p>'}</div>
+  <section class="card"><h2>${countP()} ${countP() === 1 ? 'jugador listo' : 'jugadores listos'}</h2><div class="crowd">${Object.entries(players).map(([id, p]) => `<span class="mate" data-pid="${h(id)}"><b>${avP(p)}</b>${h(p.name)}<button class="kick" data-kick="${h(id)}" aria-label="Sacar a ${h(p.name)}">✕</button></span>`).join('') || '<p class="muted">Esperando a los primeros jugadores…</p>'}</div>
   <label>¿Cuántas rondas?</label><div class="seg">${[[8, 'Rápida · 8'], [12, 'Normal · 12'], [16, 'Larga · 16'], [24, 'Épica · 24'], [36, 'Maratón · 36']].map(([n, t]) => `<label><input type="radio" name="rounds" value="${n}" ${n === rounds ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
   <div class="modes">${Object.values(MODE).map(m => `<div class="mode"><b>${m[0]}</b>${m[1]}</div>`).join('')}</div>
-  <p class="muted tiny">${countP() < 4 ? 'Con 4 o más jugadores se activa “Encuentra tu manada”.' : '¡Todos los modos disponibles!'}</p>
+  <p class="muted tiny">${countP() < 4 ? 'Con 4 o más jugadores se activa “Busca a tu pareja”.' : '¡Todos los modos disponibles!'}</p>
   <button id="start" class="btn alt" ${countP() ? '' : 'disabled'}>¡Empezar la fiesta!</button></section></div>`);
   on('exit', closeRoom); on('copy', async () => { try { await navigator.clipboard.writeText(link.href); toast('¡Enlace copiado!'); } catch { prompt('Copia este enlace:', link.href); } });
   document.querySelectorAll('input[name=rounds]').forEach(i => i.onchange = () => rounds = Number(i.value));
+  document.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => kickPlayer(b.dataset.kick));
   on('start', () => action(startGame));
   try { new QRCode($('#qr'), { text: link.href, width: 170, height: 170, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {}
 }
@@ -604,7 +627,7 @@ function playPlayer() {
     else if (now() < state.startedAt + state.showMs) body = `<div class="wait watch"><span class="big">👀</span><h2>Mira la pantalla grande</h2><p class="muted">Memoriza el orden…</p></div>`;
     else body = `<div class="memopick" id="memopick">${memoPick.map(i => `<span>${h(state.set[i])}</span>`).join('') || '<small>Toca en el mismo orden</small>'}</div><div class="memogrid">${state.set.map((e, i) => `<button class="memobtn" data-m="${i}">${h(e)}</button>`).join('')}</div>`;
   }
-  else if (ty === 'chain') body = `<div class="secret find"><span class="big">${h(secret?.e || '🐾')}</span><div class="chaintxt">${h(secret?.name || '…')} <b>${secret?.n ?? '…'}</b></div></div>` + (mine ? `<div class="wait"><h2>¡Enviado!</h2></div>` : `<form id="ans" class="stack"><input id="txt" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Número de tu animal" required><button class="btn">Enviar</button></form>`);
+  else if (ty === 'chain') body = `<div class="secret find"><span class="big">${h(secret?.e || '🐾')}</span><div class="chaintxt">${h(secret?.name || '…')} <b>${secret?.n ?? '…'}</b></div></div>` + (mine ? `<div class="wait"><h2>¡Enviado!</h2></div>` : `<p class="center muted">Toca el número de tu animal:</p><div class="opts pad">${(secret?.opts || []).map((o, i) => `<button class="opt oc${i % 6}" data-c="${i}">${h(o)}</button>`).join('')}</div>`);
   else if (ty === 'high') body = `<div class="secret find"><div class="bignum">${secret?.n ?? '…'}</div></div>` + (mine ? `<div class="wait"><h2>Elegiste a ${h(nameOf(mine.choice))}</h2></div>` : `<p class="center muted">¿Quién tiene el más alto?</p><div class="opts pad">${Object.keys(players).filter(id => id !== uid).map((id, i) => `<button class="opt oc${i % 6}" data-v="${h(id)}"><span class="s">${avB(id)}</span>${h(nameOf(id))}</button>`).join('')}</div>`);
   else if (ty === 'pair') {
     if (secret?.solo) body = `<div class="secret"><span class="big">🙌</span><h2 style="font-size:1.6rem">Esta ronda no tienes pareja</h2><p>Ayuda a los demás a encontrarse. ¡Ganas 300 por ser buen compañero!</p></div>`;

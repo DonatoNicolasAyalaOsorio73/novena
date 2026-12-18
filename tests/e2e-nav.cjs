@@ -36,7 +36,7 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
     for(const m of Object.values(g)){const seq=m.map(x=>x.num).sort((a,b)=>a-b).join(' ');await m[0].p.fill('#txt',seq);await m[0].p.click('#ans button');}
   } else if(ty==='chain'){
     const d=await host.evaluate(()=>({ring:curItem.ring,pl:Object.fromEntries(Object.entries(players).map(([i,p])=>[p.name,i]))}));
-    for(const [n,p] of ps){await p.waitForSelector('.chaintxt',{timeout:10000});const k=d.ring.findIndex(x=>x.id===d.pl[n]);const ans=d.ring[(k-1+d.ring.length)%d.ring.length].n;await p.fill('#txt',String(ans));await p.click('#ans button');}
+    for(const [n,p] of ps){await p.waitForSelector('.chaintxt',{timeout:10000});const k=d.ring.findIndex(x=>x.id===d.pl[n]);await p.waitForSelector('[data-c]',{timeout:10000});await p.click('[data-c="'+d.ring[k].ci+'"]');}
     await ps[0][1].screenshot({path:SHOT+'/secret-chain.png'});
   } else if(ty==='high'){
     for(const [n,p] of ps){await p.waitForSelector('button.opt',{timeout:10000});await p.click('button.opt');}

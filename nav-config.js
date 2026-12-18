@@ -16,8 +16,10 @@ window.BIB_CFG = {
     var host = srv.hostUid(), isHost = !!s.uid && s.uid === host, t = srv.tree, st = t && t.state;
     if (!ps.length) { if (value == null && isHost) return; deny(); }
     switch (ps[0]) {
-      case 'state': case 'plan': case 'secret': if (!isHost) deny(); return;
+      case 'state': case 'plan': case 'secret': case 'banned': if (!isHost) deny(); return;
       case 'players':
+        if (isHost && value == null && ps.length === 2) return;
+        if (t && t.banned && t.banned[s.uid]) throw u.err('PERMISSION_DENIED', 'El anfitrión te sacó de la sala.');
         if (ps.length !== 2 || ps[1] !== s.uid || !st || st.phase !== 'lobby' || u.getAt(t, ps) != null) deny();
         if (!value || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 16 ||
             typeof value.avatar !== 'string' || value.avatar.length > 8 ||
@@ -39,9 +41,9 @@ window.BIB_CFG = {
         if (ty === 'perform' && !st.voting) deny();
         if (ty === 'vote' || ty === 'perform' || ty === 'pair' || ty === 'odd' || ty === 'high') { if (typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); }
         else if (ty === 'react') { if (value.choice !== 0) deny(); }
-        else if (['quick', 'complete', 'vf', 'color', 'count'].indexOf(ty) >= 0) { if (!Number.isInteger(value.choice) || value.choice < 0 || value.choice > 9) deny(); }
+        else if (['quick', 'complete', 'vf', 'color', 'count', 'chain'].indexOf(ty) >= 0) { if (!Number.isInteger(value.choice) || value.choice < 0 || value.choice > 9) deny(); }
         else if (ty === 'show') { if (!Number.isInteger(value.choice) || value.choice < 0 || value.choice > 4) deny(); }
-        else if (ty === 'type' || ty === 'match' || ty === 'find' || ty === 'estima' || ty === 'speed' || ty === 'chain' || ty === 'frase' || ty === 'memo') { if (!text()) deny(); }
+        else if (ty === 'type' || ty === 'match' || ty === 'find' || ty === 'estima' || ty === 'speed' || ty === 'frase' || ty === 'memo') { if (!text()) deny(); }
         else deny();
         return;
       }

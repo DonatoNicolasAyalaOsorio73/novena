@@ -336,9 +336,9 @@ window.NAV = (function () {
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
     var n = playerIds.length, types = [];
-    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed', 'pair', 'odd', 'frase', 'memo', 'quick', 'complete', 'vf', 'color', 'count', 'chain', 'high'];
+    var all = ['duel', 'react', 'perform', 'tap', 'show', 'vote', 'pair', 'odd', 'memo', 'quick', 'complete', 'vf', 'color', 'count', 'chain', 'high'];
     var pool = all.filter(function (t) { return (t === 'find' || t === 'pair') ? n >= 4 : (t === 'odd') ? n >= 3 : (t === 'vote' || t === 'perform' || t === 'high') ? n >= 3 : t === 'chain' ? n >= 2 && n <= 20 : t === 'show' ? n >= 2 : true; });
-    var bag = [], prev = null, easy = ['type', 'match', 'estima', 'speed', 'vote'];
+    var bag = [], prev = null, easy = ['quick', 'vf', 'color', 'vote', 'complete'];
     while (types.length < total) {
       if (!bag.length) { bag = shuffle(pool); var typed = 0; bag = bag.filter(function (t) { if (['type', 'speed', 'match', 'estima'].indexOf(t) >= 0) { typed++; return typed <= 2; } return true; }); if (bag[0] === prev && bag.length > 1) { var tmp = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = tmp; } if (!types.length) { var k0 = bag.findIndex(function (t) { return easy.indexOf(t) >= 0; }); if (k0 > 0) { var t0 = bag[0]; bag[0] = bag[k0]; bag[k0] = t0; } } }
       prev = bag.shift(); types.push(prev);
@@ -384,6 +384,11 @@ window.NAV = (function () {
       }
       else if (t === 'chain') {
         var cid = shuffle(playerIds), can = shuffle(ANIMALES3), cnm = shuffle(Array.from({ length: 90 }, function (_, i) { return i + 10; })), ring = cid.map(function (id, i) { return { id: id, e: can[i][0], an: can[i][1], n: cnm[i] }; });
+        ring.forEach(function (p, k) {
+          var ok = ring[(k - 1 + ring.length) % ring.length].n, dec = shuffle(ring.filter(function (x) { return x.n !== ok; }).map(function (x) { return x.n; })).slice(0, 3), z = 10;
+          while (dec.length < 3) { z += 7; if (z !== ok && dec.indexOf(z) < 0) dec.push(z); }
+          p.opts = shuffle([ok].concat(dec)); p.ci = p.opts.indexOf(ok);
+        });
         item = { type: 'chain', e: '🔗', q: '¡Busca tu animal en las pantallas de los demás!', ring: ring };
       }
       else if (t === 'high') {

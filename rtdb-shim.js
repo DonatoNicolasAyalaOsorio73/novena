@@ -36,14 +36,18 @@
   function Server(pin, tree, hostPeer) {
     this.pin = pin; this.tree = tree; this.sessions = new Set(); this.hostPeer = hostPeer;
     var self = this;
-    hostPeer.on('connection', function (conn) {
-      var s = { uid: null, subs: new Map(), send: function (m) { try { if (conn.open) conn.send(m); } catch (e) {} } };
+    this.bind(hostPeer);
+  }
+  Server.prototype.bind = function (peer) {
+    var self = this;
+    peer.on('connection', function (conn) {
+      var s = { uid: null, last: Date.now(), subs: new Map(), send: function (m) { try { if (conn.open) conn.send(m); } catch (e) {} } };
       self.sessions.add(s);
-      conn.on('data', function (m) { if (m && m.uid) s.uid = String(m.uid).slice(0, 64); self.handle(s, m); });
+      conn.on('data', function (m) { s.last = Date.now(); if (m && m.uid) s.uid = String(m.uid).slice(0, 64); self.handle(s, m); });
       conn.on('close', function () { self.sessions.delete(s); });
       conn.on('error', function () { self.sessions.delete(s); });
     });
-  }
+  };
   Server.prototype.hostUid = function () { return this.tree && this.tree.meta ? this.tree.meta.host : null; };
   Server.prototype.canRead = function (s, path) {
     if (CFG.canRead) return CFG.canRead(this, s, parts(path));
@@ -107,10 +111,12 @@
   Server.prototype.persist = function () {
     try { if (this.tree) localStorage.setItem(ROOMKEY + this.pin, JSON.stringify(this.tree)); else localStorage.removeItem(ROOMKEY + this.pin); } catch (e) {}
   };
-  Server.prototype.close = function () { try { this.hostPeer.destroy(); } catch (e) {} };
+  Server.prototype.close = function () { clearInterval(this.watch); try { this.hostPeer.destroy(); } catch (e) {} };
 
   /* ---------- Conexión (PeerJS) ---------- */
-  var peerOpts = function () { return window.PEER_OPTS || {}; };
+  var ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }], iceCandidatePoolSize: 4 };
+  var peerOpts = function () { return window.PEER_OPTS || { debug: 0, config: ICE }; };
   function newPeer(id) { return id ? new Peer(id, peerOpts()) : new Peer(peerOpts()); }
   function openPeer(id, timeoutMs) {
     return new Promise(function (resolve, reject) {
@@ -153,7 +159,7 @@
       var h = this;
       if (h.links[pin]) return h.links[pin].promise;
       var saved = null;
-      try { saved = JSON.parse(sessionStorage.getItem(SESSKEY) || 'null'); } catch (e) {}
+      try { saved = JSON.parse(localStorage.getItem(SESSKEY) || 'null'); } catch (e) {}
       var resume = null;
       try { if (saved && saved.role === 'host' && saved.pin === pin && saved.uid === h.uid) resume = JSON.parse(localStorage.getItem(ROOMKEY + pin) || 'null'); } catch (e) {}
       var rec = { local: false, open: false, fail: null };
@@ -163,15 +169,31 @@
       } else {
         rec.promise = h.ensureClient().then(function (peer) {
           return new Promise(function (resolve) {
-            var conn = peer.connect(PREFIX + pin, { reliable: true }), settled = false;
+            var settled = false, tries = 0, conn = null, t = null, ping = null;
             var give = function (v) { if (!settled) { settled = true; clearTimeout(t); resolve(v); } };
-            var t = setTimeout(function () { if (!settled) { delete h.links[pin]; try { conn.close(); } catch (e) {} give(null); } }, 10000);
-            rec.fail = function () { delete h.links[pin]; give(null); };
-            rec.send = function (m) { m.uid = h.uid; if (conn.open) conn.send(m); else throw err('OFFLINE', 'Sin conexión con la sala.'); };
-            conn.on('open', function () { rec.open = true; h.recompute(); h.syncTime(pin, rec); give(rec); h.resubscribe(pin); });
-            conn.on('data', function (m) { h.onMessage(m); });
-            conn.on('close', function () { rec.open = false; h.recompute(); h.reconnectLater(pin); });
-            conn.on('error', function () { rec.open = false; h.recompute(); });
+            var retry = function () {
+              if (settled) return;
+              clearTimeout(t);
+              if (tries >= 4) { delete h.links[pin]; try { conn.close(); } catch (e) {} give(null); return; }
+              t = setTimeout(tryOnce, 1200);
+            };
+            var tryOnce = function () {
+              if (settled) return;
+              tries++; try { if (conn) conn.close(); } catch (e) {}
+              var c = conn = peer.connect(PREFIX + pin, { reliable: true });
+              clearTimeout(t); t = setTimeout(retry, 9000);
+              rec.send = function (m) { m.uid = h.uid; if (c.open) c.send(m); else throw err('OFFLINE', 'Sin conexión con la sala.'); };
+              c.on('open', function () {
+                if (settled && c !== conn) return;
+                rec.open = true; h.recompute(); h.syncTime(pin, rec); give(rec); h.resubscribe(pin);
+                clearInterval(ping); ping = setInterval(function () { try { if (c.open) { var m = { op: 'ping' }; rec.send(m); } } catch (e) {} }, 4000);
+              });
+              c.on('data', function (m) { h.onMessage(m); });
+              c.on('close', function () { if (c !== conn) return; clearInterval(ping); if (!settled) { retry(); return; } rec.open = false; h.recompute(); h.reconnectLater(pin); });
+              c.on('error', function () { if (c !== conn) return; if (!settled) { retry(); return; } rec.open = false; h.recompute(); });
+            };
+            rec.fail = function () { retry(); };
+            tryOnce();
           });
         }, function () { delete h.links[pin]; return null; });
       }
@@ -204,11 +226,32 @@
       peer.on('disconnected', function () { h.recompute(); try { peer.reconnect(); } catch (e) {} });
       peer.on('open', function () { h.recompute(); });
       peer.on('error', function () { h.recompute(); });
+      self.last = 9e15;
+      var wire = function (p) { p.on('disconnected', function () { h.recompute(); try { p.reconnect(); } catch (e) {} }); p.on('open', function () { h.recompute(); }); p.on('error', function () { h.recompute(); }); };
+      srv.check = function () {
+        var p = srv.hostPeer;
+        if (!p || p.destroyed) {
+          if (srv.recovering) return; srv.recovering = true;
+          openPeer(PREFIX + pin, 9000).then(function (np) { srv.hostPeer = np; srv.bind(np); wire(np); srv.recovering = false; h.recompute(); }, function () { srv.recovering = false; });
+        } else if (p.disconnected) { try { p.reconnect(); } catch (e) {} }
+      };
+      srv.watch = setInterval(srv.check, 4000);
       var rec = h.links[pin] || (h.links[pin] = {});
       rec.promise = rec.promise || Promise.resolve(rec); rec.local = true; rec.open = true; rec.session = self; rec.server = srv;
       rec.send = function (m) { m.uid = h.uid; Promise.resolve().then(function () { srv.handle(self, m); }); };
       srv.persist(); h.recompute();
       return rec;
+    },
+    online: function (pin) {
+      var srv = this.servers[pin], out = {}, t = Date.now();
+      if (srv) srv.sessions.forEach(function (s) { if (s.uid && t - s.last < 13000) out[s.uid] = 1; });
+      return out;
+    },
+    kick: function () {
+      var h = this;
+      Object.keys(h.servers).forEach(function (k) { if (h.servers[k].check) h.servers[k].check(); });
+      try { if (h.clientPeer && h.clientPeer.disconnected && !h.clientPeer.destroyed) h.clientPeer.reconnect(); } catch (e) {}
+      h.subs.forEach(function (s) { var l = h.links[s.pin]; if (!l || (!l.local && !l.open)) { delete h.links[s.pin]; h.getLink(s.pin).then(function () { h.recompute(); }); } });
     },
     sendTo: function (pin, m) { var rec = this.links[pin]; if (!rec || !rec.send) throw err('OFFLINE', 'Sin conexión con la sala.'); rec.send(m); },
     onMessage: function (m) {
@@ -306,8 +349,8 @@
     setPersistence: function () { return Promise.resolve(); },
     onAuthStateChanged: function (cb) { var t = setTimeout(function () { cb(auth.currentUser); }, 0); return function () { clearTimeout(t); }; },
     signInAnonymously: function () {
-      var id; try { id = sessionStorage.getItem(UIDKEY); } catch (e) {}
-      if (!id) { id = 'u' + rand() + rand(); try { sessionStorage.setItem(UIDKEY, id); } catch (e) {} }
+      var id; try { id = localStorage.getItem(UIDKEY); } catch (e) {}
+      if (!id) { id = 'u' + rand() + rand(); try { localStorage.setItem(UIDKEY, id); } catch (e) {} }
       hub.uid = id;
       return hub.ensureClient().then(function () { auth.currentUser = { uid: id }; return auth.currentUser; });
     }
@@ -318,5 +361,8 @@
   function firebaseDatabase() { return db; }
   firebaseDatabase.ServerValue = { TIMESTAMP: { '.sv': 'timestamp' } };
   window.firebase = { initializeApp: function () {}, auth: firebaseAuth, database: firebaseDatabase };
+  hub.setUid = function (id) { hub.uid = id; try { localStorage.setItem(UIDKEY, id); } catch (e) {} auth.currentUser = { uid: id }; };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) hub.kick(); });
+  window.addEventListener('online', function () { hub.kick(); });
   window.__bibHub = hub;
 })();
