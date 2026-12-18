@@ -37,10 +37,10 @@ window.BIB_CFG = {
         if (ty === 'mimica') { if (st.performer !== s.uid || typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); return; }
         if (st.performer === s.uid) deny();
         if (ty === 'perform' && !st.voting) deny();
-        if (ty === 'vote' || ty === 'perform') { if (typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); }
+        if (ty === 'vote' || ty === 'perform' || ty === 'pair' || ty === 'odd') { if (typeof value.choice !== 'string' || value.choice === s.uid || !t.players[value.choice]) deny(); }
         else if (ty === 'react') { if (value.choice !== 0) deny(); }
         else if (ty === 'show') { if (!Number.isInteger(value.choice) || value.choice < 0 || value.choice > 4) deny(); }
-        else if (ty === 'type' || ty === 'match' || ty === 'find' || ty === 'estima' || ty === 'speed') { if (!text()) deny(); }
+        else if (ty === 'type' || ty === 'match' || ty === 'find' || ty === 'estima' || ty === 'speed' || ty === 'frase' || ty === 'memo') { if (!text()) deny(); }
         else deny();
         return;
       }

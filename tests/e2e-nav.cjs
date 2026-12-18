@@ -1,5 +1,5 @@
 // Prueba end-to-end local: 1 anfitrión + 3 jugadores, 12 rondas. Requiere: servidor estático en :8099, PeerServer en :9100, playwright-core.
-const {chromium}=require('playwright-core');
+const {chromium}=require('playwright-core');global.window={};eval(require('fs').readFileSync(__dirname+'/../nav-content.js','utf8'));const FR=window.NAV.FRASES;
 const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT||'/tmp/peerwork/shots';
 (async()=>{
  require('fs').mkdirSync(SHOT,{recursive:true});
@@ -13,9 +13,9 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
  for(const [n,p] of ps){await p.goto(URL+'?pin='+pin);await p.waitForSelector('#join button:not([disabled])',{timeout:20000});await p.fill('input[name=name]',n);await p.click('#join button');await p.waitForSelector('text=Estás dentro',{timeout:20000});}
  await host.waitForFunction(()=>document.querySelectorAll('.mate').length===4,null,{timeout:10000});
  await host.screenshot({path:SHOT+'/lobby-host.png'});await ps[0][1].screenshot({path:SHOT+'/lobby-player.png'});
- await host.check('input[name=rounds][value="12"]');await host.click('#start');
+ await host.check('input[name=rounds][value="16"]');await host.click('#start');
  const types=[];
- for(let i=0;i<12;i++){
+ for(let i=0;i<16;i++){
   await host.waitForSelector('#app[data-phase="play"]',{timeout:20000});const ty=await host.getAttribute('#app','data-type');types.push(ty);
   await host.waitForSelector('#gostart',{timeout:10000});for(const [n,p] of ps)await p.waitForSelector('text=Esperando al anfitrión',{timeout:10000});await host.screenshot({path:SHOT+'/intro-'+ty+'.png'});await host.click('#gostart');
   const SEL='.secret, #txt, #tapbtn, #light, .starbtn, button.opt, .watch';
@@ -34,6 +34,19 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
     console.log('find teams',Object.entries(g).map(([a,m])=>a+':'+m.map(x=>x.num).join(',')).join(' | '));
     await ps[0][1].screenshot({path:SHOT+'/secret-find.png'});
     for(const m of Object.values(g)){const seq=m.map(x=>x.num).sort((a,b)=>a-b).join(' ');await m[0].p.fill('#txt',seq);await m[0].p.click('#ans button');}
+  } else if(ty==='odd'){
+    for(const [n,p] of ps){await p.click('button.opt');}
+  } else if(ty==='frase'){
+    const words=[];for(const [n,p] of ps)words.push(...await p.$$eval('.wordchips span',e=>e.map(x=>x.textContent)));
+    const ph=FR.find(f=>f.split(' ').sort().join('|')===words.slice().sort().join('|'));console.log('frase:',ph);
+    await ps[0][1].fill('#txt',ph||'x');await ps[0][1].click('#ans button');
+  } else if(ty==='memo'){
+    const idx=await host.evaluate(()=>state.seq.map(e=>state.set.indexOf(e)));
+    for(const [n,p] of ps){await p.waitForSelector('[data-m]',{timeout:15000});for(const i of idx)await p.click('[data-m="'+i+'"]');}
+  } else if(ty==='pair'){
+    const info=[];for(const [n,p] of ps){await p.waitForFunction(()=>/^\d+$/.test((document.querySelector('.bignum')||{}).textContent||''),null,{timeout:10000});info.push({n,p,num:await p.textContent('.bignum')});}
+    console.log('pair numbers',info.map(x=>x.n+':'+x.num).join(' '));await ps[0][1].screenshot({path:SHOT+'/secret-pair.png'});
+    for(const x of info){const pt=info.find(y=>y!==x&&y.num===x.num);await x.p.click('button.opt:has-text("'+pt.n+'")');}
   } else if(ty==='perform'){
     await host.waitForSelector('#tovote');await ps[0][1].screenshot({path:SHOT+'/perform-player.png'});await host.click('#tovote');
     for(const [n,p] of ps){await p.waitForSelector('button.opt',{timeout:10000});await p.click('button.opt');}

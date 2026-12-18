@@ -87,6 +87,26 @@ window.NAV = (function () {
   ];
   // Preguntas de respuesta escrita (sin opciones): [emoji, pregunta, [respuestas aceptadas]]
   var ESCRIBE = [
+    ["\ud83e\udde0", "¿Qué escritor inglés publicó “Cuento de Navidad” en 1843, con el avaro Scrooge?", ["dickens", "charles dickens"]],
+    ["\ud83e\udde0", "¿Cómo se llama el socio fallecido de Scrooge que se le aparece como fantasma?", ["marley", "jacob marley"]],
+    ["\ud83e\udde0", "¿Cuál de los Reyes Magos suele representarse llevando el oro?", ["melchor"]],
+    ["\ud83e\udde0", "¿Cuál de los Reyes Magos suele representarse llevando el incienso?", ["gaspar"]],
+    ["\ud83e\udde0", "¿Cuál de los Reyes Magos suele representarse llevando la mirra?", ["baltasar"]],
+    ["\ud83e\udde0", "¿En qué ciudad nació Jesús según la tradición cristiana?", ["belen"]],
+    ["\ud83e\udde0", "¿Cuántos días dura la Navidad en la canción de “los doce días”? Escribe el número", ["12", "doce"]],
+    ["\ud83e\udde0", "¿Qué ciudad alemana es famosa por su Christkindlmarkt, uno de los mercados navideños más antiguos?", ["nuremberg", "nurnberg", "nuernberg", "norimberga"]],
+    ["\ud83e\udde0", "¿Qué compositor ruso escribió el ballet “El cascanueces”?", ["chaikovski", "tchaikovsky", "tchaikovski", "chaikovsky"]],
+    ["\ud83e\udde0", "¿Qué país regala cada año el gran abeto de Trafalgar Square, en Londres?", ["noruega"]],
+    ["\ud83e\udde0", "¿Qué dulce navideño español de almendra y azúcar es típico de Toledo?", ["mazapan", "el mazapan"]],
+    ["\ud83e\udde0", "¿Qué película de 1990 muestra a un niño solo en casa defendiéndose de dos ladrones? (cualquiera de sus títulos)", ["solo en casa", "mi pobre angelito", "home alone"]],
+    ["\ud83e\udde0", "¿Cuántos renos tiene Santa contando a Rodolfo?", ["9", "nueve"]],
+    ["\ud83e\udde0", "¿Cuántas velas tiene normalmente la corona de Adviento?", ["4", "cuatro"]],
+    ["\ud83e\udde0", "¿De qué ciudad italiana es originario el panettone?", ["milan"]],
+    ["\ud83e\udde0", "¿Cómo se llama el pueblo del Grinch en el cuento del Dr. Seuss?", ["whoville", "villa quien", "quienville", "quien ville", "villaquien"]],
+    ["\ud83e\udde0", "¿Qué personaje de Dickens dice “¡Bah, paparruchas!”?", ["scrooge", "ebenezer scrooge", "ebenezer"]],
+    ["\ud83e\udde0", "¿En qué año apareció por primera vez el Santa rojo de Coca-Cola ilustrado por Haddon Sundblom?", ["1931"]],
+    ["\ud83e\udde0", "¿Qué día de diciembre se celebra el Día de los Santos Inocentes en Colombia?", ["28", "veintiocho"]],
+    ["\ud83e\udde0", "¿Con qué nombre se conoce a Papá Noel en los Países Bajos?", ["sinterklaas", "san nicolas"]],
     ["\ud83e\udde0", "Cuanto más me quitas, más grande me hago. ¿Qué soy?", ["hueco", "agujero", "un hueco", "un agujero", "el hueco"]],
     ["\ud83e\udde0", "Tengo ciudades pero no casas, montañas pero no árboles y agua pero no peces. ¿Qué soy?", ["mapa", "un mapa", "el mapa"]],
     ["\ud83e\udde0", "¿Qué se rompe cada vez que lo nombras?", ["silencio", "el silencio"]],
@@ -161,22 +181,44 @@ window.NAV = (function () {
   ];
   // Escribe veloz: copiar la frase exacta lo más rápido posible
   var VELOZ = ['Feliz Navidad y próspero año nuevo', 'Los renos vuelan sobre la ciudad dormida', 'Tres tristes tigres tragaban trigo', 'Pablito clavó un clavito en la calva', 'Compré poca capa parda', 'El pavo asado huele delicioso', 'Santa llega con la luna llena', 'Paco Peco chico rico', 'El perro de San Roque no tiene rabo', 'Nieve blanca sobre el árbol'];
+  // El intruso: todos ven lo mismo menos uno
+  var INTRUSO = [['🐶', '🐺'], ['🐱', '🐯'], ['🐻', '🐼'], ['🎅', '🤶'], ['🎄', '🌲'], ['🦌', '🐴'], ['🐧', '🦆'], ['🦊', '🐶'], ['⭐', '🌟'], ['🎁', '📦'], ['⛄', '🧊'], ['🍪', '🍩']];
+  // Frase en pedazos: cada jugador ve una palabra; entre todos arman la frase
+  var FRASES = ['Santa guarda los regalos bajo el árbol', 'Los renos vuelan sobre la ciudad dormida', 'En Nochebuena toda la familia cena junta', 'El Grinch quiso robar la Navidad entera', 'Las velitas iluminan la noche de diciembre', 'Un muñeco de nieve sonríe frente a la chimenea', 'Los elfos trabajan todo el año en el taller', 'La estrella brilla en lo alto del árbol', 'El pesebre espera al niño en la noche', 'Mañana abrimos los regalos con mucha alegría'];
+  // Memoria: emojis navideños para repetir en orden
+  var MEMO = ['🎁', '🎄', '⭐', '🔔', '🦌', '⛄', '🍪', '🕯️'];
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
     var n = playerIds.length, types = [];
-    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed'];
-    var pool = all.filter(function (t) { return t === 'find' ? n >= 4 : (t === 'vote' || t === 'perform') ? n >= 3 : t === 'show' ? n >= 2 : true; });
+    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed', 'pair', 'odd', 'frase', 'memo'];
+    var pool = all.filter(function (t) { return (t === 'find' || t === 'pair') ? n >= 4 : (t === 'odd') ? n >= 3 : (t === 'vote' || t === 'perform') ? n >= 3 : t === 'show' ? n >= 2 : true; });
     var bag = [], prev = null, easy = ['type', 'match', 'estima', 'speed', 'vote'];
     while (types.length < total) {
       if (!bag.length) { bag = shuffle(pool); if (bag[0] === prev && bag.length > 1) { var tmp = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = tmp; } if (!types.length) { var k0 = bag.findIndex(function (t) { return easy.indexOf(t) >= 0; }); if (k0 > 0) { var t0 = bag[0]; bag[0] = bag[k0]; bag[k0] = t0; } } }
       prev = bag.shift(); types.push(prev);
     }
     var es = shuffle(ESTIMA), ve = shuffle(VELOZ), ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), pf = shuffle(PERFORM), who = shuffle(playerIds);
-    var e2 = 0, e3 = 0, a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
+    var a2 = 0, m3 = 0, e2 = 0, e3 = 0, a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
     types.forEach(function (t, idx) {
       var item;
       if (t === 'type') { var q = ty[a++ % ty.length]; item = { type: 'type', e: ['🧠', '🤔', '💡', '🎯', '🧩'][idx % 5], q: q[1], a: q[2] }; }
+      else if (t === 'odd') { var op = shuffle(INTRUSO)[0], ids3 = shuffle(playerIds); item = { type: 'odd', e: '🕵️', q: '¡Encuentra al intruso!', common: op[0], odd: op[1], intruso: ids3[0] }; }
+      else if (t === 'frase') {
+        var fr = shuffle(FRASES)[a2++ % FRASES.length], ws = fr.split(' '), who2 = shuffle(playerIds), asg = {};
+        ws.forEach(function (w, ix) { var id = who2[ix % who2.length]; (asg[id] = asg[id] || []).push([ix, w]); });
+        item = { type: 'frase', e: '🧩', q: '¡Armen la frase!', phrase: fr, asg: asg, words: ws.length };
+      }
+      else if (t === 'memo') { var sq = [], ln = 4 + (m3++ % 3); for (var u = 0; u < ln; u++) sq.push(MEMO[Math.floor(Math.random() * 6)]); item = { type: 'memo', e: '🧠', q: '¡Memoriza el orden!', seq: sq, set: MEMO.slice(0, 6) }; }
+      else if (t === 'pair') {
+        var ids2 = shuffle(playerIds), nums2 = shuffle(Array.from({ length: 60 }, function (_, i) { return i + 1; })), prs = [];
+        for (var z = 0; z < ids2.length; z += 2) {
+          var an2 = shuffle(ANIMALES);
+          if (ids2[z + 1]) prs.push({ a: ids2[z], b: ids2[z + 1], n: nums2.pop(), ea: an2[0][0], na: an2[0][1], eb: an2[1][0], nb: an2[1][1] });
+          else prs.push({ a: ids2[z], b: null });
+        }
+        item = { type: 'pair', e: '🤝', q: '¡Encuentra a tu pareja!', pairs: prs };
+      }
       else if (t === 'estima') { var q2 = es[e2++ % es.length]; item = { type: 'estima', e: '📏', q: q2[0], a: q2[1] }; }
       else if (t === 'speed') { var v2 = ve[e3++ % ve.length]; item = { type: 'speed', e: '⌨️', q: v2, a: [v2] }; }
       else if (t === 'perform') { var pp = pf[b++ % pf.length]; item = { type: 'perform', e: pp[0], q: pp[1] }; }
@@ -200,5 +242,5 @@ window.NAV = (function () {
     });
     return plan;
   }
-  return { PERFORM: PERFORM, ESCRIBE: ESCRIBE, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, IGUAL: IGUAL, buildPlan: buildPlan };
+  return { FRASES: FRASES, PERFORM: PERFORM, ESCRIBE: ESCRIBE, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, IGUAL: IGUAL, buildPlan: buildPlan };
 })();
