@@ -163,7 +163,7 @@ window.NAV = (function () {
     ["🎤", "Canten un villancico como si fuera una ópera dramática (¡sin letra, tarareando!)"],
     ["🧦", "Muestren la cara al descubrir calcetines de regalo, por décima vez"]
   ];
-  var ANIMALES3 = [['🐸', 'Sapo'], ['🦁', 'León'], ['🐘', 'Elefante'], ['🐢', 'Tortuga'], ['🐙', 'Pulpo'], ['🦒', 'Jirafa'], ['🐷', 'Cerdito'], ['🐔', 'Gallina'], ['🐬', 'Delfín'], ['🦉', 'Búho'], ['🐰', 'Conejo'], ['🐨', 'Koala'], ['🦋', 'Mariposa'], ['🐝', 'Abeja'], ['🐞', 'Mariquita'], ['🦆', 'Pato'], ['🐴', 'Caballo'], ['🐮', 'Vaca'], ['🐶', 'Perro'], ['🐱', 'Gato']];
+  var ANIMALES3 = [['🐸', 'Sapo'], ['🦁', 'León'], ['🐘', 'Elefante'], ['🐢', 'Tortuga'], ['🐙', 'Pulpo'], ['🦒', 'Jirafa'], ['🐷', 'Cerdito'], ['🐔', 'Gallina'], ['🐬', 'Delfín'], ['🦉', 'Búho'], ['🐰', 'Conejo'], ['🐨', 'Koala'], ['🦋', 'Mariposa'], ['🐝', 'Abeja'], ['🐞', 'Mariquita'], ['🦆', 'Pato'], ['🐴', 'Caballo'], ['🐮', 'Vaca'], ['🐶', 'Perro'], ['🐱', 'Gato'], ['🦀', 'Cangrejo'], ['🐳', 'Ballena'], ['🦈', 'Tiburón'], ['🐓', 'Gallo'], ['🦜', 'Loro'], ['🐍', 'Serpiente'], ['🦔', 'Erizo'], ['🦘', 'Canguro'], ['🐑', 'Oveja'], ['🦩', 'Flamenco'], ['🐊', 'Cocodrilo'], ['🐺', 'Lobo']];
   var ANIMALES = [['🐧', 'Pingüino'], ['🦊', 'Zorro'], ['🐼', 'Panda'], ['🐯', 'Tigre'], ['🐸', 'Rana'], ['🐵', 'Mono'], ['🦄', 'Unicornio'], ['🐻', 'Oso']];
   // Piensa igual: ¡gana puntos quien escribe lo mismo que los demás!
   var IGUAL = [
@@ -337,7 +337,7 @@ window.NAV = (function () {
   function buildPlan(total, playerIds) {
     var n = playerIds.length, types = [];
     var all = ['duel', 'react', 'perform', 'tap', 'show', 'vote', 'pair', 'odd', 'memo', 'quick', 'complete', 'vf', 'color', 'count', 'chain', 'high'];
-    var pool = all.filter(function (t) { return (t === 'find' || t === 'pair') ? n >= 4 : (t === 'odd') ? n >= 3 : (t === 'vote' || t === 'perform' || t === 'high') ? n >= 3 : t === 'chain' ? n >= 2 && n <= 20 : t === 'show' ? n >= 2 : true; });
+    var pool = all.filter(function (t) { return (t === 'find' || t === 'pair') ? n >= 4 : (t === 'odd') ? n >= 3 : (t === 'vote' || t === 'perform' || t === 'high') ? n >= 3 : t === 'chain' ? n >= 2 && n <= 32 : t === 'show' ? n >= 2 : true; });
     var bag = [], prev = null, easy = ['quick', 'vf', 'color', 'vote', 'complete'];
     while (types.length < total) {
       if (!bag.length) { bag = shuffle(pool); var typed = 0; bag = bag.filter(function (t) { if (['type', 'speed', 'match', 'estima'].indexOf(t) >= 0) { typed++; return typed <= 2; } return true; }); if (bag[0] === prev && bag.length > 1) { var tmp = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = tmp; } if (!types.length) { var k0 = bag.findIndex(function (t) { return easy.indexOf(t) >= 0; }); if (k0 > 0) { var t0 = bag[0]; bag[0] = bag[k0]; bag[k0] = t0; } } }

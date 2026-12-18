@@ -20,6 +20,7 @@ window.BIB_CFG = {
       case 'players':
         if (isHost && value == null && ps.length === 2) return;
         if (t && t.banned && t.banned[s.uid]) throw u.err('PERMISSION_DENIED', 'El anfitrión te sacó de la sala.');
+        if (Object.keys((t && t.players) || {}).length >= 40) throw u.err('PERMISSION_DENIED', 'La sala está llena (máx. 40).');
         if (ps.length !== 2 || ps[1] !== s.uid || !st || st.phase !== 'lobby' || u.getAt(t, ps) != null) deny();
         if (!value || typeof value.name !== 'string' || !value.name.trim() || value.name.length > 16 ||
             typeof value.avatar !== 'string' || value.avatar.length > 8 ||
