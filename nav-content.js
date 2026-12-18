@@ -163,6 +163,7 @@ window.NAV = (function () {
     ["🎤", "Canten un villancico como si fuera una ópera dramática (¡sin letra, tarareando!)"],
     ["🧦", "Muestren la cara al descubrir calcetines de regalo, por décima vez"]
   ];
+  var ANIMALES3 = [['🐸', 'Sapo'], ['🦁', 'León'], ['🐘', 'Elefante'], ['🐢', 'Tortuga'], ['🐙', 'Pulpo'], ['🦒', 'Jirafa'], ['🐷', 'Cerdito'], ['🐔', 'Gallina'], ['🐬', 'Delfín'], ['🦉', 'Búho'], ['🐰', 'Conejo'], ['🐨', 'Koala'], ['🦋', 'Mariposa'], ['🐝', 'Abeja'], ['🐞', 'Mariquita'], ['🦆', 'Pato'], ['🐴', 'Caballo'], ['🐮', 'Vaca'], ['🐶', 'Perro'], ['🐱', 'Gato']];
   var ANIMALES = [['🐧', 'Pingüino'], ['🦊', 'Zorro'], ['🐼', 'Panda'], ['🐯', 'Tigre'], ['🐸', 'Rana'], ['🐵', 'Mono'], ['🦄', 'Unicornio'], ['🐻', 'Oso']];
   // Piensa igual: ¡gana puntos quien escribe lo mismo que los demás!
   var IGUAL = [
@@ -335,8 +336,8 @@ window.NAV = (function () {
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
     var n = playerIds.length, types = [];
-    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed', 'pair', 'odd', 'frase', 'memo', 'quick', 'complete', 'vf', 'color', 'count'];
-    var pool = all.filter(function (t) { return (t === 'find' || t === 'pair') ? n >= 4 : (t === 'odd') ? n >= 3 : (t === 'vote' || t === 'perform') ? n >= 3 : t === 'show' ? n >= 2 : true; });
+    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed', 'pair', 'odd', 'frase', 'memo', 'quick', 'complete', 'vf', 'color', 'count', 'chain', 'high'];
+    var pool = all.filter(function (t) { return (t === 'find' || t === 'pair') ? n >= 4 : (t === 'odd') ? n >= 3 : (t === 'vote' || t === 'perform' || t === 'high') ? n >= 3 : t === 'chain' ? n >= 2 && n <= 20 : t === 'show' ? n >= 2 : true; });
     var bag = [], prev = null, easy = ['type', 'match', 'estima', 'speed', 'vote'];
     while (types.length < total) {
       if (!bag.length) { bag = shuffle(pool); var typed = 0; bag = bag.filter(function (t) { if (['type', 'speed', 'match', 'estima'].indexOf(t) >= 0) { typed++; return typed <= 2; } return true; }); if (bag[0] === prev && bag.length > 1) { var tmp = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = tmp; } if (!types.length) { var k0 = bag.findIndex(function (t) { return easy.indexOf(t) >= 0; }); if (k0 > 0) { var t0 = bag[0]; bag[0] = bag[k0]; bag[k0] = t0; } } }
@@ -380,6 +381,15 @@ window.NAV = (function () {
           else prs.push({ a: ids2[z], b: null });
         }
         item = { type: 'pair', e: '🤝', q: '¡Encuentra a tu pareja!', pairs: prs };
+      }
+      else if (t === 'chain') {
+        var cid = shuffle(playerIds), can = shuffle(ANIMALES3), cnm = shuffle(Array.from({ length: 90 }, function (_, i) { return i + 10; })), ring = cid.map(function (id, i) { return { id: id, e: can[i][0], an: can[i][1], n: cnm[i] }; });
+        item = { type: 'chain', e: '🔗', q: '¡Busca tu animal en las pantallas de los demás!', ring: ring };
+      }
+      else if (t === 'high') {
+        var hv = shuffle(Array.from({ length: 99 }, function (_, i) { return i + 1; })), vals = {}, best = null;
+        playerIds.forEach(function (id, i) { vals[id] = hv[i]; if (best === null || vals[id] > vals[best]) best = id; });
+        item = { type: 'high', e: '🔝', q: '¿Quién tiene el número MÁS ALTO? Pregúntense sin enseñar la pantalla.', vals: vals, best: best };
       }
       else if (t === 'estima') { var q2 = es[e2++ % es.length]; item = { type: 'estima', e: '📏', q: q2[0], a: q2[1] }; }
       else if (t === 'speed') { var v2 = ve[e3++ % ve.length]; item = { type: 'speed', e: '⌨️', q: v2, a: [v2] }; }

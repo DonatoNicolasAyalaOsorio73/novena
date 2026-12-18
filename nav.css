@@ -295,3 +295,4 @@ input{font-size:16px}
 .mpb{font-size:1.4rem;padding:4px 0}
 .introex{font-size:1.05rem;opacity:.8;margin:6px 0}
 @media (max-width:360px){.cgrid{font-size:1.35rem}.hopts{grid-template-columns:1fr}}
+.chaintxt{font-size:1.9rem;font-weight:900;text-align:center;margin-top:4px}.chaintxt b{color:#ffe14d;font-size:2.3rem;margin-left:6px}
