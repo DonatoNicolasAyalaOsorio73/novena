@@ -13,12 +13,12 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
  for(const [n,p] of ps){await p.goto(URL+'?pin='+pin);await p.waitForSelector('#join button:not([disabled])',{timeout:20000});await p.fill('input[name=name]',n);await p.click('#join button');await p.waitForSelector('text=Estás dentro',{timeout:20000});}
  await host.waitForFunction(()=>document.querySelectorAll('.mate').length===4,null,{timeout:10000});
  await host.screenshot({path:SHOT+'/lobby-host.png'});await ps[0][1].screenshot({path:SHOT+'/lobby-player.png'});
- await host.check('input[name=rounds][value="16"]');await host.click('#start');
+ await host.check('input[name=rounds][value="24"]');await host.click('#start');
  const types=[];
- for(let i=0;i<16;i++){
+ for(let i=0;i<24;i++){
   await host.waitForSelector('#app[data-phase="play"]',{timeout:20000});const ty=await host.getAttribute('#app','data-type');types.push(ty);
-  await host.waitForSelector('#gostart',{timeout:10000});for(const [n,p] of ps)await p.waitForSelector('text=Esperando al anfitrión',{timeout:10000});await host.screenshot({path:SHOT+'/intro-'+ty+'.png'});await host.click('#gostart');
-  const SEL='.secret, #txt, #tapbtn, #light, .starbtn, button.opt, .watch';
+  await host.waitForSelector('#gostart',{timeout:10000});for(const [n,p] of ps)await p.waitForSelector('text=Esperando…',{timeout:10000});await host.screenshot({path:SHOT+'/intro-'+ty+'.png'});await host.click('#gostart');
+  const SEL='.secret, .colbtn, #txt, #tapbtn, #light, .starbtn, button.opt, .watch';
   for(const [n,p] of ps)await p.waitForSelector(SEL,{timeout:15000});
   await host.waitForTimeout(600);
   await host.screenshot({path:SHOT+'/play-host-'+ty+'.png'});await ps[0][1].screenshot({path:SHOT+'/play-player-'+ty+'.png'});
@@ -54,6 +54,9 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
     for(const [n,p] of ps){const b=await p.$$('.starbtn');if(b.length)await b[3].click();}
   } else if(ty==='vote'){
     for(const [n,p] of ps){const b=await p.$$('button.opt');await b[0].click();}
+  } else if(['quick','complete','vf','color','count'].includes(ty)){
+    const ans=await host.evaluate(()=>curItem.a);let k=0;
+    for(const [n,p] of ps){await p.waitForSelector('[data-c]',{timeout:10000});const idx=(k++%2===0)?ans:(ans===0?1:0);await p.click('[data-c="'+idx+'"]');}
   } else if(ty==='type'||ty==='match'||ty==='estima'||ty==='speed'){
     let k=0;for(const [n,p] of ps){const val=ty==='estima'?String(50+(k++)*40):ty==='speed'?(await p.textContent('.qcard h2')).trim():ty==='match'||k++%2?'navidad':'respuesta';await p.fill('#txt',val);await p.click('#ans button');}
   }

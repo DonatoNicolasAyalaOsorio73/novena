@@ -187,22 +187,184 @@ window.NAV = (function () {
   var FRASES = ['Santa guarda los regalos bajo el árbol', 'Los renos vuelan sobre la ciudad dormida', 'En Nochebuena toda la familia cena junta', 'El Grinch quiso robar la Navidad entera', 'Las velitas iluminan la noche de diciembre', 'Un muñeco de nieve sonríe frente a la chimenea', 'Los elfos trabajan todo el año en el taller', 'La estrella brilla en lo alto del árbol', 'El pesebre espera al niño en la noche', 'Mañana abrimos los regalos con mucha alegría'];
   // Memoria: emojis navideños para repetir en orden
   var MEMO = ['🎁', '🎄', '⭐', '🔔', '🦌', '⛄', '🍪', '🕯️'];
+  // Preguntas rápidas y fáciles (Navidad y cultura general)
+  var QUICK = [
+    ["¿De qué color es la nariz de Rodolfo?", ["rojo", "roja"]],
+    ["¿Qué lleva Santa en la espalda para los regalos?", ["saco", "costal", "bolsa", "un saco", "el saco"]],
+    ["¿Cuántos días tiene diciembre?", ["31", "treinta y uno"]],
+    ["¿Cuántas patas tiene un perro?", ["4", "cuatro"]],
+    ["¿Cuánto es 10 + 5?", ["15", "quince"]],
+    ["¿Cuánto es 7 × 6?", ["42", "cuarenta y dos"]],
+    ["¿Cuánto es 9 + 8?", ["17", "diecisiete"]],
+    ["¿En qué planeta vivimos?", ["tierra", "la tierra"]],
+    ["¿De qué color es el cielo en un día despejado?", ["azul"]],
+    ["¿Qué animal dice “miau”?", ["gato", "el gato"]],
+    ["¿Cuántos dedos tiene una mano?", ["5", "cinco"]],
+    ["¿Qué día va después del lunes?", ["martes", "el martes"]],
+    ["¿Qué mes va después de noviembre?", ["diciembre"]],
+    ["¿Qué trae Papá Noel en Navidad?", ["regalos", "los regalos", "juguetes"]],
+    ["¿Qué fruta es amarilla y alargada?", ["banano", "banana", "platano", "el banano", "la banana"]],
+    ["¿Cuántas ruedas tiene una bicicleta?", ["2", "dos"]],
+    ["¿Cuál es la capital de Colombia?", ["bogota"]],
+    ["¿Qué animal es el rey de la selva?", ["leon", "el leon"]],
+    ["¿En qué mes es Navidad?", ["diciembre"]],
+    ["¿Cuántos meses tiene el año?", ["12", "doce"]],
+    ["¿Qué bebida nos da la vaca?", ["leche", "la leche"]],
+    ["¿De qué está hecho un muñeco de nieve?", ["nieve", "de nieve"]],
+    ["¿Qué planeta es conocido como el planeta rojo?", ["marte"]],
+    ["¿Cuántos lados tiene un triángulo?", ["3", "tres"]],
+    ["Completa: “Jingle …”", ["bells"]],
+    ["¿Qué usamos en el cuello para abrigarnos del frío?", ["bufanda", "la bufanda"]],
+    ["¿De qué color es el Grinch?", ["verde"]],
+    ["¿Cuántas estaciones tiene el año?", ["4", "cuatro"]],
+    ["¿Qué animal hace “muuu”?", ["vaca", "la vaca"]],
+    ["¿De qué color es la nieve?", ["blanco", "blanca"]],
+    ["¿Quién vive en el Polo Norte y reparte regalos?", ["papa noel", "santa", "santa claus", "santa clos", "papa noel"]],
+    ["¿Qué se enciende el 7 de diciembre en Colombia?", ["velitas", "velas", "las velitas"]],
+    ["¿Cómo se llama la noche del 24 de diciembre?", ["nochebuena", "noche buena"]],
+    ["¿Cuántos Reyes Magos hay?", ["3", "tres"]],
+    ["¿Qué sale del cielo en invierno y es blanco y frío?", ["nieve", "la nieve"]],
+    ["¿Cuántas horas tiene un día?", ["24", "veinticuatro"]],
+    ["¿Cuánto es 100 − 1?", ["99", "noventa y nueve"]],
+    ["¿Qué animal tiene trompa muy larga?", ["elefante", "el elefante"]],
+    ["¿De qué color es una zanahoria?", ["naranja", "anaranjado"]]
+  ];
+  // Atención: ¿de qué color es? (imagen) y colores engañosos (Stroop)
+  var COLORES = ['rojo', 'naranja', 'amarillo', 'verde', 'azul', 'morado', 'rosa', 'gris', 'blanco'];
+  var COLORQ = [
+    ["🎅", "el gorro de Papá Noel", "rojo"],
+    ["🎄", "las hojas del árbol", "verde"],
+    ["🍅", "el tomate", "rojo"],
+    ["🍌", "la banana", "amarillo"],
+    ["🫐", "los arándanos", "azul"],
+    ["🍊", "la naranja", "naranja"],
+    ["🍆", "la berenjena", "morado"],
+    ["🥕", "la zanahoria", "naranja"],
+    ["🥦", "el brócoli", "verde"],
+    ["⛄", "la nariz del muñeco de nieve", "naranja"],
+    ["🐘", "el elefante", "gris"],
+    ["🍓", "la fresa", "rojo"],
+    ["🍋", "el limón", "amarillo"],
+    ["⭐", "la estrella", "amarillo"],
+    ["🍇", "las uvas", "morado"],
+    ["🐸", "la rana", "verde"]
+  ];
+  var CONTAR = ['🎁', '⭐', '🔔', '🎄', '🍪', '⛄', '🦌', '🧦'];
+  var QUICKC = [
+    ["¿De qué color es la nariz de Rodolfo?", "Roja", ["Azul", "Verde", "Negra"]],
+    ["¿Qué lleva Santa para guardar los regalos?", "Un saco", ["Una maleta", "Un balde", "Un paraguas"]],
+    ["¿Cuántos días tiene diciembre?", "31", ["30", "28", "29"]],
+    ["¿Qué animal dice “miau”?", "El gato", ["El perro", "La vaca", "El pato"]],
+    ["¿Cuánto es 10 + 5?", "15", ["14", "16", "25"]],
+    ["¿Cuánto es 7 × 6?", "42", ["36", "48", "40"]],
+    ["¿Cuál es la capital de Colombia?", "Bogotá", ["Medellín", "Cali", "Pasto"]],
+    ["¿Qué planeta se conoce como el planeta rojo?", "Marte", ["Venus", "Júpiter", "Saturno"]],
+    ["¿Cuántos lados tiene un triángulo?", "3", ["4", "5", "2"]],
+    ["¿De qué color es el Grinch?", "Verde", ["Rojo", "Azul", "Amarillo"]],
+    ["¿Qué se enciende el 7 de diciembre en Colombia?", "Las velitas", ["Las linternas", "Los cohetes", "Las fogatas"]],
+    ["¿Cómo se llama la noche del 24 de diciembre?", "Nochebuena", ["Nochevieja", "Noche de brujas", "Noche de reyes"]],
+    ["¿Cuántos Reyes Magos hay?", "3", ["2", "4", "5"]],
+    ["¿Qué animal tiene una trompa larga?", "El elefante", ["La jirafa", "El león", "El oso"]],
+    ["¿De qué está hecho un muñeco de nieve?", "Nieve", ["Arena", "Madera", "Papel"]],
+    ["¿Qué se pone en la punta del árbol de Navidad?", "Una estrella", ["Un zapato", "Una taza", "Un sombrero"]],
+    ["¿Cuántas estaciones tiene el año?", "4", ["2", "3", "6"]],
+    ["¿Qué animal es el rey de la selva?", "El león", ["El tigre", "El mono", "El oso"]],
+    ["¿En qué mes es Navidad?", "Diciembre", ["Noviembre", "Enero", "Octubre"]],
+    ["¿Qué usamos en el cuello para abrigarnos del frío?", "Una bufanda", ["Un cinturón", "Un zapato", "Una pulsera"]],
+    ["¿Cuál de estos animales NO vive en el Polo Norte?", "El pingüino", ["El oso polar", "El zorro ártico", "El reno"]],
+    ["¿Quién conduce el trineo en Navidad?", "Papá Noel", ["El Grinch", "Un pirata", "Un robot"]],
+    ["¿Qué cae del cielo en lugares muy fríos?", "Nieve", ["Arena", "Confeti", "Plumas"]],
+    ["¿Cuántas horas tiene un día?", "24", ["12", "20", "36"]],
+    ["¿Qué se abre la mañana de Navidad?", "Los regalos", ["Los paraguas", "Las ollas", "Las maletas"]],
+    ["¿Qué animal hace “muuu”?", "La vaca", ["El gato", "El pato", "El burro"]],
+    ["¿Cuánto es 100 − 1?", "99", ["98", "101", "90"]],
+    ["¿Qué postre colombiano se come en Navidad con buñuelos?", "Natilla", ["Helado", "Sopa", "Ensalada"]],
+    ["¿Qué planeta está más cerca del Sol?", "Mercurio", ["Venus", "Marte", "La Tierra"]],
+    ["¿Dónde vive Papá Noel según la tradición?", "En el Polo Norte", ["En el desierto", "En la selva", "En el mar"]],
+    ["¿Cuántas patas tiene una araña?", "8", ["6", "4", "10"]]
+  ];
+  var COMPLETA = [
+    ["Feliz ___ y próspero año nuevo", "Navidad", ["Cumpleaños", "Semana", "Mañana"]],
+    ["Santa viaja en su trineo con sus ___", "renos", ["pingüinos", "gatos", "loros"]],
+    ["El Grinch quiso robarse la ___", "Navidad", ["escuela", "luna", "pizza"]],
+    ["Rodolfo el reno tiene la nariz ___", "roja", ["azul", "verde", "negra"]],
+    ["En Nochebuena toda la ___ se reúne a cenar", "familia", ["ciudad", "escuela", "calle"]],
+    ["Los niños dejan galletas y leche para ___", "Papá Noel", ["el Grinch", "el lobo", "el cartero"]],
+    ["Se adorna el árbol con luces y ___", "bolas", ["piedras", "ollas", "tenedores"]],
+    ["El 24 de diciembre es la ___", "Nochebuena", ["Nochevieja", "Noche de brujas", "Noche de reyes"]],
+    ["El muñeco de ___ tiene nariz de zanahoria", "nieve", ["arena", "madera", "lana"]],
+    ["Los Reyes Magos siguieron una ___", "estrella", ["mariposa", "nube", "moto"]],
+    ["Después de la Navidad viene el ___", "Año Nuevo", ["Halloween", "Pascua", "Verano"]],
+    ["Santa entra a las casas por la ___", "chimenea", ["nevera", "lámpara", "piscina"]],
+    ["En Año Nuevo se comen doce ___ con deseos", "uvas", ["papas", "limones", "huevos"]],
+    ["La Navidad se celebra el 25 de ___", "diciembre", ["noviembre", "enero", "octubre"]],
+    ["El pesebre representa el nacimiento de ___", "Jesús", ["Santa", "el Grinch", "Rodolfo"]],
+    ["En la corona de Adviento se prenden ___ velas", "cuatro", ["diez", "veinte", "mil"]],
+    ["Los elfos trabajan en el taller de ___", "Santa", ["el panadero", "el dentista", "la escuela"]],
+    ["El pavo se hornea en el ___", "horno", ["lavadora", "refrigerador", "ropero"]],
+    ["Jingle bells, jingle ___", "bells", ["balls", "bills", "boots"]],
+    ["Ho, ho, ___", "ho", ["he", "hi", "hu"]]
+  ];
+  var VF = [
+    ["Papá Noel vive en el Polo Norte según la tradición", 1],
+    ["Los renos de Santa vuelan en el cuento", 1],
+    ["Diciembre tiene 30 días", 0],
+    ["El Grinch es de color rojo", 0],
+    ["El sol sale por el este", 1],
+    ["Un triángulo tiene cuatro lados", 0],
+    ["Los pingüinos viven en el Polo Norte", 0],
+    ["La nieve es fría", 1],
+    ["Bogotá es la capital de Colombia", 1],
+    ["El 7 de diciembre se prenden las velitas en Colombia", 1],
+    ["Los Reyes Magos son cinco", 0],
+    ["Un año tiene 12 meses", 1],
+    ["Rodolfo tiene la nariz azul", 0],
+    ["El árbol de Navidad suele ser un pino o un abeto", 1],
+    ["Los elefantes pueden volar", 0],
+    ["El 25 de diciembre es Navidad", 1],
+    ["El muñeco de nieve se derrite con el calor", 1],
+    ["La Luna es una estrella", 0],
+    ["Los murciélagos son aves", 0],
+    ["El agua hierve a 100 °C al nivel del mar", 1],
+    ["Júpiter es el planeta más grande del sistema solar", 1],
+    ["Una araña tiene seis patas", 0],
+    ["En varios países se comen uvas en Año Nuevo", 1],
+    ["Santa Claus usa un traje verde", 0]
+  ];
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* Construye el plan de la partida (incluye respuestas: solo lo lee el anfitrión). */
   function buildPlan(total, playerIds) {
     var n = playerIds.length, types = [];
-    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed', 'pair', 'odd', 'frase', 'memo'];
+    var all = ['type', 'duel', 'find', 'match', 'react', 'perform', 'tap', 'show', 'vote', 'estima', 'speed', 'pair', 'odd', 'frase', 'memo', 'quick', 'complete', 'vf', 'color', 'count'];
     var pool = all.filter(function (t) { return (t === 'find' || t === 'pair') ? n >= 4 : (t === 'odd') ? n >= 3 : (t === 'vote' || t === 'perform') ? n >= 3 : t === 'show' ? n >= 2 : true; });
     var bag = [], prev = null, easy = ['type', 'match', 'estima', 'speed', 'vote'];
     while (types.length < total) {
-      if (!bag.length) { bag = shuffle(pool); if (bag[0] === prev && bag.length > 1) { var tmp = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = tmp; } if (!types.length) { var k0 = bag.findIndex(function (t) { return easy.indexOf(t) >= 0; }); if (k0 > 0) { var t0 = bag[0]; bag[0] = bag[k0]; bag[k0] = t0; } } }
+      if (!bag.length) { bag = shuffle(pool); var typed = 0; bag = bag.filter(function (t) { if (['type', 'speed', 'match', 'estima'].indexOf(t) >= 0) { typed++; return typed <= 2; } return true; }); if (bag[0] === prev && bag.length > 1) { var tmp = bag[0]; bag[0] = bag[bag.length - 1]; bag[bag.length - 1] = tmp; } if (!types.length) { var k0 = bag.findIndex(function (t) { return easy.indexOf(t) >= 0; }); if (k0 > 0) { var t0 = bag[0]; bag[0] = bag[k0]; bag[k0] = t0; } } }
       prev = bag.shift(); types.push(prev);
     }
-    var es = shuffle(ESTIMA), ve = shuffle(VELOZ), ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), pf = shuffle(PERFORM), who = shuffle(playerIds);
-    var a2 = 0, m3 = 0, e2 = 0, e3 = 0, a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
+    var qc = shuffle(QUICKC), cp = shuffle(COMPLETA), vf = shuffle(VF), qk = shuffle(QUICK), cl = shuffle(COLORQ), es = shuffle(ESTIMA), ve = shuffle(VELOZ), ty = shuffle(ESCRIBE), mi = shuffle(MIMICA), vo = shuffle(VOTO), re = shuffle(RETOS), ig = shuffle(IGUAL), pf = shuffle(PERFORM), who = shuffle(playerIds);
+    var c6 = 0, v6 = 0, q5 = 0, c5 = 0, a2 = 0, m3 = 0, e2 = 0, e3 = 0, a = 0, b = 0, c = 0, d = 0, e = 0, pi = 0, plan = [];
     types.forEach(function (t, idx) {
       var item;
-      if (t === 'type') { var q = ty[a++ % ty.length]; item = { type: 'type', e: ['🧠', '🤔', '💡', '🎯', '🧩'][idx % 5], q: q[1], a: q[2] }; }
+      if (t === 'type') { var q = (a % 2 === 0) ? qk[a++ % qk.length] : ty[a++ % ty.length]; item = { type: 'type', e: ['🧠', '🤔', '💡', '🎯', '🧩'][idx % 5], q: q.length === 3 ? q[1] : q[0], a: q.length === 3 ? q[2] : q[1] }; }
+      else if (t === 'quick' || t === 'complete') {
+        var src = t === 'quick' ? qc : cp, qi = src[(t === 'quick' ? q5++ : c6++) % src.length], ops = shuffle([qi[1]].concat(qi[2]));
+        item = { type: t, e: t === 'quick' ? '⚡' : '✏️', q: qi[0], opts: ops, a: ops.indexOf(qi[1]) };
+      }
+      else if (t === 'vf') { var vi = vf[v6++ % vf.length]; item = { type: 'vf', e: '❓', q: vi[0], opts: ['Verdadero', 'Falso'], a: vi[1] ? 0 : 1 }; }
+      else if (t === 'color') {
+        if (c5 % 3 === 2) { var wc = shuffle(COLORES.filter(function (c) { return c !== 'blanco'; })); item = { type: 'color', e: '🎨', q: '¿De qué COLOR está escrita la palabra? (no leas, ¡mira el color!)', word: wc[0].toUpperCase(), wc: wc[1], opts: COLORES.slice(), a: COLORES.indexOf(wc[1]) }; }
+        else { var cq = cl[c5 % cl.length]; item = { type: 'color', e: cq[0], q: '¿De qué color es ' + cq[1] + '?', opts: COLORES.slice(), a: COLORES.indexOf(cq[2]) }; }
+        c5++;
+      }
+      else if (t === 'count') {
+        var tg = shuffle(CONTAR), T = tg[0], cnt = 3 + Math.floor(Math.random() * 7), cells = [], tot = 24, o = [cnt];
+        for (var y = 0; y < tot; y++) cells.push(y < cnt ? T : tg[1 + Math.floor(Math.random() * 5)]);
+        [cnt - 2, cnt - 1, cnt + 1, cnt + 2].forEach(function (x) { if (x > 0 && o.length < 4 && Math.random() < .9) o.push(x); });
+        while (o.length < 4) o.push(cnt + o.length + 1);
+        var co = shuffle(o).map(String);
+        item = { type: 'count', e: T, q: '¿Cuántos ' + T + ' hay?', grid: shuffle(cells), target: T, opts: co, a: co.indexOf(String(cnt)) };
+      }
       else if (t === 'odd') { var op = shuffle(INTRUSO)[0], ids3 = shuffle(playerIds); item = { type: 'odd', e: '🕵️', q: '¡Encuentra al intruso!', common: op[0], odd: op[1], intruso: ids3[0] }; }
       else if (t === 'frase') {
         var fr = shuffle(FRASES)[a2++ % FRASES.length], ws = fr.split(' '), who2 = shuffle(playerIds), asg = {};
@@ -242,5 +404,5 @@ window.NAV = (function () {
     });
     return plan;
   }
-  return { FRASES: FRASES, PERFORM: PERFORM, ESCRIBE: ESCRIBE, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, IGUAL: IGUAL, buildPlan: buildPlan };
+  return { COLORES: COLORES, FRASES: FRASES, PERFORM: PERFORM, ESCRIBE: ESCRIBE, MIMICA: MIMICA, VOTO: VOTO, RETOS: RETOS, IGUAL: IGUAL, buildPlan: buildPlan };
 })();
