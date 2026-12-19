@@ -471,7 +471,7 @@
     setPersistence: function () { return Promise.resolve(); },
     onAuthStateChanged: function (cb) { var t = setTimeout(function () { cb(auth.currentUser); }, 0); return function () { clearTimeout(t); }; },
     signInAnonymously: function () {
-      var id; try { id = localStorage.getItem(UIDKEY); } catch (e) {}
+      var id; try { id = new URLSearchParams(location.search).get('uid'); } catch (e) {} if (id) id = 'u' + id.replace(/[^a-z0-9]/gi, '').slice(0, 20); if (!id) try { id = localStorage.getItem(UIDKEY); } catch (e) {}
       if (!id) { id = 'u' + rand() + rand(); try { localStorage.setItem(UIDKEY, id); } catch (e) {} }
       hub.uid = id;
       return hub.ensureClient().then(function () { auth.currentUser = { uid: id }; return auth.currentUser; });
