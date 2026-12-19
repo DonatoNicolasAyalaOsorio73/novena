@@ -1,0 +1,23 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnóstico de conexión</title>
+<body style="font:16px system-ui;padding:16px;max-width:640px;margin:auto"><h2>Diagnóstico de conexión</h2><pre id="o" style="white-space:pre-wrap">Probando…</pre>
+<script>
+const o=document.getElementById('o'),L=[];const log=s=>{L.push(s);o.textContent=L.join('\n')};
+const URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+const enc=new TextEncoder();
+const str=s=>{const b=enc.encode(s);return [b.length>>8,b.length&255,...b]};
+const pkt=(f,body)=>new Uint8Array([f,body.length,...body]);
+function test(url){return new Promise(res=>{const t0=Date.now();let ws;try{ws=new WebSocket(url,'mqtt')}catch(e){return res(url+' → ERROR '+e.message)}
+ ws.binaryType='arraybuffer';let st='abrir';const to=setTimeout(()=>{res(url+' → TIEMPO AGOTADO en paso: '+st);try{ws.close()}catch(e){}},9000);
+ ws.onopen=()=>{st='connect';ws.send(pkt(0x10,[...str('MQTT'),4,2,0,30,...str('d'+Math.random().toString(36).slice(2,9))]))};
+ ws.onmessage=e=>{const b=new Uint8Array(e.data);const ty=b[0]>>4;
+  if(ty===2){st='subscribe (connack rc='+b[3]+')';ws.send(pkt(0x82,[0,1,...str('fiestanav/diag/x'),0]))}
+  else if(ty===9){st='publish';ws.send(pkt(0x30,[...str('fiestanav/diag/x'),104,105]))}
+  else if(ty===3){clearTimeout(to);res(url+' → OK ('+(Date.now()-t0)+' ms, eco recibido)');ws.close()}};
+ ws.onerror=()=>{};ws.onclose=ev=>{clearTimeout(to);res(url+' → CERRADO code='+ev.code+' en paso: '+st)}})}
+(async()=>{for(const u of URLS)log(await test(u));
+ try{const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302']},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}]});
+  const found={};pc.createDataChannel('x');pc.onicecandidate=e=>{if(e.candidate){const m=/ typ (\w+)/.exec(e.candidate.candidate);if(m)found[m[1]]=1}else{log('WebRTC candidatos: '+Object.keys(found).join(', ')+(found.relay?' (TURN ok)':' (sin TURN)'))}};
+  await pc.setLocalDescription(await pc.createOffer());setTimeout(()=>log('WebRTC (parcial): '+Object.keys(found).join(', ')),8000)}catch(e){log('WebRTC error '+e.message)}
+ log('Listo.')})();
+</script>
