@@ -136,7 +136,7 @@
 
 
   /* ---------- Relé MQTT sobre WebSocket (sin cuentas): funciona aunque WebRTC/NAT falle ---------- */
-  var MQ_URLS = window.MQ_URLS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+  var MQ_URLS = window.MQ_URLS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
   var MQ_NS = CFG.mqNs || 'fiestanav/v1/';
   var enc = new TextEncoder(), dec = new TextDecoder();
   function mqStr(s) { var b = enc.encode(s); var o = new Uint8Array(2 + b.length); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }

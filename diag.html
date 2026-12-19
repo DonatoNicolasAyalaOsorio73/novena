@@ -3,7 +3,7 @@
 <body style="font:16px system-ui;padding:16px;max-width:640px;margin:auto"><h2>Diagnóstico de conexión</h2><pre id="o" style="white-space:pre-wrap">Probando…</pre>
 <script>
 const o=document.getElementById('o'),L=[];const log=s=>{L.push(s);o.textContent=L.join('\n')};
-const URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081'];
+const URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 const enc=new TextEncoder();
 const str=s=>{const b=enc.encode(s);return [b.length>>8,b.length&255,...b]};
 const pkt=(f,body)=>new Uint8Array([f,body.length,...body]);
