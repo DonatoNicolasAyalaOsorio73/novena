@@ -83,7 +83,7 @@
         s.send({ t: 'res', rid: m.rid, ok: true, v: this.canRead(s, m.path) ? clone(getAt(this.tree, parts(m.path))) : null });
       } else if (m.op === 'write') {
         this.write(s, m.path, m.value); s.send({ t: 'res', rid: m.rid, ok: true });
-      } else if (m.op === 'time') { s.send({ t: 'time', t0: m.t0, ts: Date.now() }); }
+      } else if (m.op === 'hello') { s.send({ t: 'hi' }); } else if (m.op === 'time') { s.send({ t: 'time', t0: m.t0, ts: Date.now() }); }
     } catch (e) { s.send({ t: 'res', rid: m.rid, ok: false, code: e.code || 'ERROR', msg: e.message }); }
   };
   Server.prototype.write = function (s, path, value) {
@@ -111,7 +111,90 @@
   Server.prototype.persist = function () {
     try { if (this.tree) localStorage.setItem(ROOMKEY + this.pin, JSON.stringify(this.tree)); else localStorage.removeItem(ROOMKEY + this.pin); } catch (e) {}
   };
-  Server.prototype.close = function () { clearInterval(this.watch); try { this.hostPeer.destroy(); } catch (e) {} };
+  Server.prototype.close = function () { clearInterval(this.watch); clearInterval(this.pruneT); try { if (this.mq) this.mq.close(); } catch (e) {} try { this.hostPeer.destroy(); } catch (e) {} };
+  Server.prototype.bindMqtt = function () {
+    var self = this, up = MQ_NS + this.pin + '/up', by = {};
+    if (TRANSPORT === 'rtc') return;
+    this.mqSess = by;
+    this.mq = new Mq({
+      subs: [up],
+      onmsg: function (topic, text) {
+        var m; try { m = JSON.parse(text); } catch (e) { return; }
+        if (!m || !m.uid) return;
+        var uid = String(m.uid).slice(0, 64), s = by[uid];
+        if (!s) {
+          s = by[uid] = { uid: uid, last: Date.now(), subs: new Map(), mqtt: true, send: function (r) { try { self.mq.pub(MQ_NS + self.pin + '/dn/' + uid, JSON.stringify(r)); } catch (e) {} } };
+          self.sessions.add(s);
+        }
+        s.last = Date.now(); self.handle(s, m);
+      }
+    });
+    this.pruneT = setInterval(function () {
+      var t = Date.now(); Object.keys(by).forEach(function (u) { if (t - by[u].last > 40000) { self.sessions.delete(by[u]); delete by[u]; } });
+    }, 10000);
+  };
+
+
+  /* ---------- Relé MQTT sobre WebSocket (sin cuentas): funciona aunque WebRTC/NAT falle ---------- */
+  var MQ_URLS = window.MQ_URLS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081'];
+  var MQ_NS = CFG.mqNs || 'fiestanav/v1/';
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function mqStr(s) { var b = enc.encode(s); var o = new Uint8Array(2 + b.length); o[0] = b.length >> 8; o[1] = b.length & 255; o.set(b, 2); return o; }
+  function mqLen(n) { var o = []; do { var d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return o; }
+  function mqPkt(first, body) { var l = mqLen(body.length), o = new Uint8Array(1 + l.length + body.length); o[0] = first; o.set(l, 1); o.set(body, 1 + l.length); return o; }
+  function cat() { var n = 0, a = arguments, i; for (i = 0; i < a.length; i++) n += a[i].length; var o = new Uint8Array(n), p = 0; for (i = 0; i < a.length; i++) { o.set(a[i], p); p += a[i].length; } return o; }
+  /* opts: {subs:[topics], onmsg(topic,text), onopen(), onclose()} ; intenta cada broker en orden */
+  function Mq(opts) {
+    var m = this; m.opts = opts; m.ready = false; m.dead = false; m.ws = null; m.buf = new Uint8Array(0); m.idx = Math.floor(Math.random() * MQ_URLS.length); m.tries = 0; m.pid = 1;
+    m.open();
+  }
+  Mq.prototype.open = function () {
+    var m = this; if (m.dead) return;
+    var url = MQ_URLS[m.idx % MQ_URLS.length], ws, settled = false, to;
+    try { ws = new WebSocket(url, 'mqtt'); } catch (e) { m.next(); return; }
+    ws.binaryType = 'arraybuffer'; m.ws = ws; m.buf = new Uint8Array(0);
+    to = setTimeout(function () { if (!m.ready && m.ws === ws) { try { ws.close(); } catch (e) {} } }, 7000);
+    ws.onopen = function () {
+      var id = 'n' + rand() + rand();
+      ws.send(mqPkt(0x10, cat(mqStr('MQTT'), new Uint8Array([4, 2, 0, 30]), mqStr(id))));
+    };
+    ws.onmessage = function (ev) {
+      m.buf = cat(m.buf, new Uint8Array(ev.data));
+      for (;;) {
+        var b = m.buf; if (b.length < 2) return;
+        var mult = 1, len = 0, i = 1, d;
+        do { if (i >= b.length) return; d = b[i++]; len += (d & 127) * mult; mult *= 128; } while (d & 128);
+        if (b.length < i + len) return;
+        var type = b[0] >> 4, body = b.subarray(i, i + len); m.buf = b.subarray(i + len);
+        if (type === 2) {
+          if (body[1] === 0) {
+            clearTimeout(to); m.ready = true; m.tries = 0;
+            (m.opts.subs || []).forEach(function (t) { m.sub(t); });
+            m.ping = setInterval(function () { try { ws.send(new Uint8Array([0xC0, 0])); } catch (e) {} }, 20000);
+            if (m.opts.onopen) m.opts.onopen();
+          } else { try { ws.close(); } catch (e) {} }
+        } else if (type === 3) {
+          var tl = (body[0] << 8) | body[1], topic = dec.decode(body.subarray(2, 2 + tl)), off = 2 + tl;
+          if (((b[0] >> 1) & 3) > 0) off += 2;
+          try { m.opts.onmsg(topic, dec.decode(body.subarray(off))); } catch (e) {}
+        }
+      }
+    };
+    var closed = function () {
+      clearTimeout(to); clearInterval(m.ping); if (m.ws !== ws) return; var was = m.ready; m.ready = false; m.ws = null;
+      if (was && m.opts.onclose) m.opts.onclose();
+      m.next();
+    };
+    ws.onclose = closed; ws.onerror = function () { try { ws.close(); } catch (e) {} };
+  };
+  Mq.prototype.next = function () {
+    var m = this; if (m.dead) return; m.idx++; m.tries++;
+    setTimeout(function () { m.open(); }, Math.min(8000, 400 * m.tries));
+  };
+  Mq.prototype.sub = function (topic) { if (this.ready) this.ws.send(mqPkt(0x82, cat(new Uint8Array([(this.pid >> 8) & 255, this.pid++ & 255]), mqStr(topic), new Uint8Array([0])))); };
+  Mq.prototype.pub = function (topic, text) { if (!this.ready) return false; try { this.ws.send(mqPkt(0x30, cat(mqStr(topic), enc.encode(text)))); return true; } catch (e) { return false; } };
+  Mq.prototype.close = function () { this.dead = true; clearInterval(this.ping); try { this.ws.close(); } catch (e) {} };
+  var TRANSPORT = (function () { try { return new URLSearchParams(location.search).get('transport') || ''; } catch (e) { return ''; } })();
 
   /* ---------- Conexión (PeerJS) ---------- */
   var ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' },
@@ -167,35 +250,73 @@
       if (resume && resume.meta && resume.meta.host === h.uid) {
         rec.promise = openPeer(PREFIX + pin).then(function (p) { return h.startServer(pin, resume, p); }, function () { delete h.links[pin]; return null; });
       } else {
-        rec.promise = h.ensureClient().then(function (peer) {
-          return new Promise(function (resolve) {
-            var settled = false, tries = 0, conn = null, t = null, ping = null;
-            var give = function (v) { if (!settled) { settled = true; clearTimeout(t); resolve(v); } };
-            var retry = function () {
-              if (settled) return;
-              clearTimeout(t);
-              if (tries >= 4) { delete h.links[pin]; try { conn.close(); } catch (e) {} give(null); return; }
-              t = setTimeout(tryOnce, 1200);
-            };
-            var tryOnce = function () {
-              if (settled) return;
-              tries++; try { if (conn) conn.close(); } catch (e) {}
-              var c = conn = peer.connect(PREFIX + pin, { reliable: true });
-              clearTimeout(t); t = setTimeout(retry, 9000);
-              rec.send = function (m) { m.uid = h.uid; if (c.open) c.send(m); else throw err('OFFLINE', 'Sin conexión con la sala.'); };
-              c.on('open', function () {
-                if (settled && c !== conn) return;
-                rec.open = true; h.recompute(); h.syncTime(pin, rec); give(rec); h.resubscribe(pin);
-                clearInterval(ping); ping = setInterval(function () { try { if (c.open) { var m = { op: 'ping' }; rec.send(m); } } catch (e) {} }, 4000);
-              });
-              c.on('data', function (m) { h.onMessage(m); });
-              c.on('close', function () { if (c !== conn) return; clearInterval(ping); if (!settled) { retry(); return; } rec.open = false; h.recompute(); h.reconnectLater(pin); });
-              c.on('error', function () { if (c !== conn) return; if (!settled) { retry(); return; } rec.open = false; h.recompute(); });
-            };
-            rec.fail = function () { retry(); };
-            tryOnce();
-          });
-        }, function () { delete h.links[pin]; return null; });
+        rec.promise = new Promise(function (resolve) {
+          var settled = false, wFail = false, mFail = false, tries = 0, conn = null, t = null, ping = null, mq = null;
+          var give = function (v) { if (!settled) { settled = true; clearTimeout(t); resolve(v); } };
+          var fin = function () { if (wFail && mFail && !settled) { delete h.links[pin]; give(null); } };
+          /* --- camino 2: relé MQTT --- */
+          var startMq = function () {
+            if (TRANSPORT === 'rtc') { mFail = true; fin(); return; }
+            var down = MQ_NS + pin + '/dn/' + h.uid, up = MQ_NS + pin + '/up', gotHi = false, hiT = null, pingM = null, hello;
+            var mqSend = function (m) { m.uid = h.uid; if (!mq || !mq.pub(up, JSON.stringify(m))) throw err('OFFLINE', 'Sin conexión con la sala.'); };
+            hello = function () { try { mqSend({ op: 'hello' }); } catch (e) {} };
+            mq = new Mq({
+              subs: [down],
+              onopen: function () {
+                if (settled && rec.via !== 'mqtt') return;
+                if (settled && rec.via === 'mqtt') { rec.open = true; h.recompute(); h.resubscribe(pin); return; }
+                hello(); clearInterval(hiT); var n = 0; hiT = setInterval(function () { if (settled || ++n > 4) { clearInterval(hiT); if (!settled && n > 4) { mFail = true; fin(); } return; } hello(); }, 2200);
+              },
+              onclose: function () { if (settled && rec.via === 'mqtt') { rec.open = false; h.recompute(); } },
+              onmsg: function (topic, text) {
+                var m; try { m = JSON.parse(text); } catch (e) { return; }
+                if (m.t === 'hi') {
+                  if (settled) return; gotHi = true; clearInterval(hiT);
+                  try { if (conn) conn.close(); } catch (e) {}
+                  rec.via = 'mqtt'; rec.send = mqSend; rec.open = true; rec.mqClose = function () { clearInterval(pingM); try { mq.close(); } catch (e) {} };
+                  h.recompute(); h.syncTime(pin, rec); give(rec); h.resubscribe(pin);
+                  pingM = setInterval(function () { try { mqSend({ op: 'ping' }); } catch (e) {} }, 4000);
+                  return;
+                }
+                h.onMessage(m);
+              }
+            });
+            /* si el relé no responde ningún "hello" en ~12 s, se descarta */
+            setTimeout(function () { if (!settled && !gotHi) { mFail = true; fin(); } }, 12000);
+          };
+          /* --- camino 1: WebRTC directo --- */
+          var startRtc = function () {
+            if (TRANSPORT === 'mqtt') { wFail = true; fin(); return; }
+            h.ensureClient().then(function (peer) {
+              var retry = function () {
+                if (settled) return;
+                clearTimeout(t);
+                if (tries >= 3) { try { conn.close(); } catch (e) {} wFail = true; fin(); return; }
+                t = setTimeout(tryOnce, 800);
+              };
+              var tryOnce = function () {
+                if (settled) return;
+                tries++; try { if (conn) conn.close(); } catch (e) {}
+                var c = conn = peer.connect(PREFIX + pin, { reliable: true });
+                clearTimeout(t); t = setTimeout(retry, 7000);
+                var send = function (m) { m.uid = h.uid; if (c.open) c.send(m); else throw err('OFFLINE', 'Sin conexión con la sala.'); };
+                c.on('open', function () {
+                  if (settled && rec.via !== 'rtc') { try { c.close(); } catch (e) {} return; }
+                  rec.via = 'rtc'; rec.send = send;
+                  rec.open = true; h.recompute(); h.syncTime(pin, rec); give(rec); h.resubscribe(pin);
+                  try { if (mq) mq.close(); } catch (e) {}
+                  clearInterval(ping); ping = setInterval(function () { try { if (c.open) { var m = { op: 'ping' }; send(m); } } catch (e) {} }, 4000);
+                });
+                c.on('data', function (m) { h.onMessage(m); });
+                c.on('close', function () { if (c !== conn || rec.via !== 'rtc') { if (!settled && c === conn) retry(); return; } clearInterval(ping); rec.open = false; h.recompute(); h.reconnectLater(pin); });
+                c.on('error', function () { if (c !== conn) return; if (!settled) { retry(); return; } if (rec.via === 'rtc') { rec.open = false; h.recompute(); } });
+              };
+              rec.fail = function () { retry(); };
+              tryOnce();
+            }, function () { wFail = true; fin(); });
+          };
+          startRtc(); startMq();
+        });
       }
       return rec.promise;
     },
@@ -203,6 +324,7 @@
       var h = this, rec = h.links[pin];
       if (!rec || rec.local) return;
       var still = false; h.subs.forEach(function (s) { if (s.pin === pin) still = true; });
+      if (rec.mqClose) rec.mqClose();
       delete h.links[pin];
       if (!still) return;
       setTimeout(function () { if (!h.links[pin]) h.getLink(pin).then(function (l) { if (!l) h.reconnectLater(pin); else h.recompute(); }); }, 2000);
@@ -222,7 +344,7 @@
     startServer: function (pin, tree, peer) {
       var h = this, srv = new Server(pin, tree, peer), self = { uid: h.uid, subs: new Map() };
       self.send = function (m) { Promise.resolve().then(function () { h.onMessage(m); }); };
-      h.servers[pin] = srv; srv.sessions.add(self);
+      h.servers[pin] = srv; srv.sessions.add(self); try { srv.bindMqtt(); } catch (e) {}
       peer.on('disconnected', function () { h.recompute(); try { peer.reconnect(); } catch (e) {} });
       peer.on('open', function () { h.recompute(); });
       peer.on('error', function () { h.recompute(); });
@@ -251,7 +373,7 @@
       var h = this;
       Object.keys(h.servers).forEach(function (k) { if (h.servers[k].check) h.servers[k].check(); });
       try { if (h.clientPeer && h.clientPeer.disconnected && !h.clientPeer.destroyed) h.clientPeer.reconnect(); } catch (e) {}
-      h.subs.forEach(function (s) { var l = h.links[s.pin]; if (!l || (!l.local && !l.open)) { delete h.links[s.pin]; h.getLink(s.pin).then(function () { h.recompute(); }); } });
+      h.subs.forEach(function (s) { var l = h.links[s.pin]; if (!l || (!l.local && !l.open && l.via !== 'mqtt')) { if (l && l.mqClose) l.mqClose(); delete h.links[s.pin]; h.getLink(s.pin).then(function () { h.recompute(); }); } });
     },
     sendTo: function (pin, m) { var rec = this.links[pin]; if (!rec || !rec.send) throw err('OFFLINE', 'Sin conexión con la sala.'); rec.send(m); },
     onMessage: function (m) {
