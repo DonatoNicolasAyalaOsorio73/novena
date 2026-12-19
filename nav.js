@@ -3,10 +3,10 @@
 const $ = s => document.querySelector(s), app = $('#app');
 const h = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AV = ['🦌', '🎅', '🤶', '🧝', '⛄', '🐧', '🦊', '🐻', '🐼', '🐸', '🦄', '🐯', '🐶', '🐱', '🐵', '🦉'];
-const MODE = { duel: ['⚔️', 'Duelo VS'], react: ['🚦', 'Reflejos'], tap: ['👆', '¡Tap tap!'], show: ['🌟', 'Reto estrella'], perform: ['🎭', 'Todos actúan'], pair: ['🤝', 'Busca a tu pareja'], odd: ['🕵️', 'El intruso'], memo: ['🧠', 'Memoria navideña'], vote: ['🗳️', 'Votación loca'], quick: ['⚡', 'Pregunta rápida'], complete: ['✏️', 'Completa la frase'], vf: ['❓', 'Verdadero o falso'], color: ['🎨', '¿De qué color?'], count: ['🔢', 'Cuenta rápido'], chain: ['🔗', 'Busca tu número'], high: ['🔝', 'El número más alto'] };
-const MC = ['quick', 'complete', 'vf', 'color', 'count'];
+const MODE = { duel: ['⚔️', 'Duelo VS'], react: ['🚦', 'Reflejos'], tap: ['👆', '¡Tap tap!'], show: ['🌟', 'Reto estrella'], perform: ['🎭', 'Todos actúan'], pair: ['🤝', 'Busca a tu pareja'], odd: ['🕵️', 'El intruso'], memo: ['🧠', 'Memoria navideña'], vote: ['🗳️', 'Votación loca'], quick: ['⚡', 'Pregunta rápida'], complete: ['✏️', 'Completa la frase'], vf: ['❓', 'Verdadero o falso'], color: ['🎨', '¿De qué color?'], count: ['🔢', 'Cuenta rápido'], chain: ['🔗', 'Busca tu número'], high: ['🔝', 'El número más alto'], scan: ['📷', 'Escanea a tu pareja'], mate: ['💞', 'Encuentra tu complemento'], team: ['🎽', 'Equipos por color'], next: ['📶', 'Fórmense en fila'], clue: ['🧩', 'Pistas repartidas'], code: ['🔐', 'Código en equipo'], sync: ['🤝', 'Sincronícense'] };
+const MC = ['quick', 'complete', 'vf', 'color', 'count', 'clue', 'code'];
 const COLORHEX = { rojo: '#e5322d', naranja: '#ff8a00', amarillo: '#f2c200', verde: '#1fa64a', azul: '#1f6fe0', morado: '#8a3fd1', rosa: '#ff5fa2', gris: '#8b8b93', blanco: '#ffffff' };
-const DUR = { type: 30, duel: 10, find: 120, match: 25, react: 10, tap: 12, show: 45, mimica: 45, perform: 3600, vote: 25, estima: 30, speed: 25, pair: 75, odd: 75, frase: 110, memo: 30, quick: 20, complete: 20, vf: 12, color: 15, count: 20, chain: 80, high: 60 };
+const DUR = { type: 30, duel: 10, find: 120, match: 25, react: 10, tap: 12, show: 45, mimica: 45, perform: 3600, vote: 25, estima: 30, speed: 25, pair: 75, odd: 75, frase: 110, memo: 30, quick: 20, complete: 20, vf: 12, color: 15, count: 20, chain: 80, high: 60, scan: 90, mate: 75, team: 75, next: 90, clue: 75, code: 90, sync: 30 };
 const HOWTO = {
   type: 'Escribe la respuesta tú mismo, sin opciones. ¡Mientras más rápido, más puntos!',
   duel: 'Te toca un rival. ¡Toca tu botón más rápido que él para ganarle el duelo!',
@@ -30,10 +30,17 @@ const HOWTO = {
   count: 'Mira la cuadrícula, cuenta cuántos hay del dibujo pedido y toca el número correcto.',
   chain: 'En tu pantalla ves la imagen de TU animal y, debajo, el nombre de otro animal con un número. Recorre los celulares de los demás hasta encontrar la pantalla que dice el nombre de TU animal, ¡y toca su número entre las 4 opciones!',
   high: 'Cada uno tiene un número secreto. Pregúntense entre todos (¡sin enseñar la pantalla!) y toca a la persona que crees que tiene el número más alto.',
+  scan: 'Cada pareja comparte el mismo animal en su pantalla. Busquen a su pareja entre todos, y escanéen con la cámara el código QR de su pareja. ¡Cuando se encuentren, ganan los dos!',
+  mate: 'Cada uno tiene una tarjeta (por ejemplo «Sal»). Su complemento tiene la otra mitad («Pimienta»). Pregunten entre todos, encuentren a su complemento y toquen su nombre.',
+  team: 'Cada uno tiene un color secreto. Pregunten entre todos, encuentren a alguien de su mismo color y toquen su nombre. ¡Cuantos más equipos, más risas!',
+  next: 'Cada uno tiene un número secreto. Fórmense en una fila de menor a mayor hablando entre todos, y toca a la persona que tiene el número que SIGUE al tuyo. El que tiene el más alto no toca a nadie.',
+  clue: 'Cada celular tiene una pista distinta de la misma cosa. Cuéntense las pistas en voz alta y, entre todos, elijan qué es.',
+  code: 'Hay un código de 4 cifras y cada uno conoce una parte (por ejemplo, «la cifra n.º 2 es 7»). Júntense, armen el código completo y elíjanlo.',
+  sync: 'Cuenten 3, 2, 1 en voz alta y toquen el botón TODOS A LA VEZ. ¡Gana quien más se acerque al ritmo del grupo!',
   vote: 'Vota por quien creas que encaja mejor. ¡Gana la mayoría!'
 };
-const EX = { type: 'Ej.: “¿Cuántos días tiene una semana?” → escribes 7.', duel: 'Ej.: tu rival toca 30 veces y tú 42 → ¡ganas!', find: 'Ej.: tu número es 17 y tu animal 🐧: busca a los otros 🐧.', match: 'Ej.: “Fruta amarilla” → si dos escriben “banano”, ¡ambos puntúan!', react: 'Ej.: la luz pasa a verde → toca ya. Si tocas antes, quedas en falso.', tap: 'Ej.: en 12 segundos, ¡toca tu regalo muchas veces!', show: 'Ej.: “Baila como pingüino”: el jugador lo hace y todos le dan estrellas.', perform: 'Ej.: “Santa atorado en la chimenea”: todos actúan; luego votan.', estima: 'Ej.: “¿Cuántos pasos…?” → escribes tu cifra; gana la más cercana.', pair: 'Ej.: tu tarjeta dice 🐧 + “Oso” + número 5: busca a quien tenga 5 y un oso en su imagen.', odd: 'Ej.: todos ven 🎄 y uno ve 🌲: descríbanlo y voten.', frase: 'Ej.: tienes “Feliz” y otro “Navidad”: júntenlas y escriban la frase.', memo: 'Ej.: ves 🎁 🔔 ⭐ y tocas 🎁 🔔 ⭐ en ese orden.', speed: 'Ej.: copia “Jingle bells” exactamente igual.', vote: 'Ej.: “¿Quién sería Santa?” → votas por alguien.', quick: 'Ej.: “¿Color de la nariz de Rodolfo?” → tocas “Roja”.', complete: 'Ej.: “Feliz ___” → tocas “Navidad”.', vf: 'Ej.: “El sol sale por el este” → Verdadero.', color: 'Ej.: 🍌 “¿de qué color es la banana?” → Amarillo.', count: 'Ej.: ¿cuántos ⭐ hay? Cuentas y tocas el número.', chain: 'Ej.: ves un 🐸 y debajo «León 23». Buscas al que muestre «Sapo 57» y tocas el 57. El que tenga el 🦁 buscará tu pantalla para llevarse el 23.', high: 'Ej.: pregunta “¿tu número es mayor que 50?” y deduce quién es el más alto.' };
-const SHORT = { type: 'Escribe la respuesta.', duel: 'Toca más rápido que tu rival.', find: 'Encuentra a tu manada.', match: 'Escribe lo primero que pienses.', react: 'Toca cuando se ponga verde.', tap: 'Toca el regalo muchas veces.', show: 'Califica con estrellas.', perform: 'Actúa y luego vota.', estima: 'Escribe tu cifra.', pair: 'Busca a tu pareja.', odd: 'Descubre al intruso.', frase: 'Armen la frase.', memo: 'Repite el orden.', speed: 'Copia la frase.', vote: 'Elige a alguien.', quick: 'Toca la respuesta correcta.', complete: 'Toca la palabra que falta.', vf: 'Toca Verdadero o Falso.', color: 'Toca el color correcto.', count: 'Cuenta y toca el número.', chain: 'Busca tu animal y toca su número.', high: 'Toca a quien tenga el número más alto.' };
+const EX = { type: 'Ej.: “¿Cuántos días tiene una semana?” → escribes 7.', duel: 'Ej.: tu rival toca 30 veces y tú 42 → ¡ganas!', find: 'Ej.: tu número es 17 y tu animal 🐧: busca a los otros 🐧.', match: 'Ej.: “Fruta amarilla” → si dos escriben “banano”, ¡ambos puntúan!', react: 'Ej.: la luz pasa a verde → toca ya. Si tocas antes, quedas en falso.', tap: 'Ej.: en 12 segundos, ¡toca tu regalo muchas veces!', show: 'Ej.: “Baila como pingüino”: el jugador lo hace y todos le dan estrellas.', perform: 'Ej.: “Santa atorado en la chimenea”: todos actúan; luego votan.', estima: 'Ej.: “¿Cuántos pasos…?” → escribes tu cifra; gana la más cercana.', pair: 'Ej.: tu tarjeta dice 🐧 + “Oso” + número 5: busca a quien tenga 5 y un oso en su imagen.', odd: 'Ej.: todos ven 🎄 y uno ve 🌲: descríbanlo y voten.', frase: 'Ej.: tienes “Feliz” y otro “Navidad”: júntenlas y escriban la frase.', memo: 'Ej.: ves 🎁 🔔 ⭐ y tocas 🎁 🔔 ⭐ en ese orden.', speed: 'Ej.: copia “Jingle bells” exactamente igual.', vote: 'Ej.: “¿Quién sería Santa?” → votas por alguien.', quick: 'Ej.: “¿Color de la nariz de Rodolfo?” → tocas “Roja”.', complete: 'Ej.: “Feliz ___” → tocas “Navidad”.', vf: 'Ej.: “El sol sale por el este” → Verdadero.', color: 'Ej.: 🍌 “¿de qué color es la banana?” → Amarillo.', count: 'Ej.: ¿cuántos ⭐ hay? Cuentas y tocas el número.', scan: 'Ej.: tú y otra persona ven un 🐸. Se buscan, y tú escaneas su QR con la cámara (y ella el tuyo).', mate: 'Ej.: tu tarjeta dice «Sal»; busca al que tiene «Pimienta».', team: 'Ej.: tienes el 🔴: busca a otro 🔴 y toca su nombre.', next: 'Ej.: tu número es 40: toca a quien tenga el número justo mayor (por ejemplo 41 o 45).', clue: 'Ej.: tu pista dice «tiene trompa»; otra dice «es gris». ¡Es un elefante!', code: 'Ej.: tú sabes que la cifra n.º 3 es 8; otro sabe la n.º 1… ¡armen el código!', sync: 'Ej.: “¡3, 2, 1, ya!” y todos tocan.', chain: 'Ej.: ves un 🐸 y debajo «León 23». Buscas al que muestre «Sapo 57» y tocas el 57. El que tenga el 🦁 buscará tu pantalla para llevarse el 23.', high: 'Ej.: pregunta “¿tu número es mayor que 50?” y deduce quién es el más alto.' };
+const SHORT = { type: 'Escribe la respuesta.', duel: 'Toca más rápido que tu rival.', find: 'Encuentra a tu manada.', match: 'Escribe lo primero que pienses.', react: 'Toca cuando se ponga verde.', tap: 'Toca el regalo muchas veces.', show: 'Califica con estrellas.', perform: 'Actúa y luego vota.', estima: 'Escribe tu cifra.', pair: 'Busca a tu pareja.', odd: 'Descubre al intruso.', frase: 'Armen la frase.', memo: 'Repite el orden.', speed: 'Copia la frase.', vote: 'Elige a alguien.', quick: 'Toca la respuesta correcta.', complete: 'Toca la palabra que falta.', vf: 'Toca Verdadero o Falso.', color: 'Toca el color correcto.', count: 'Cuenta y toca el número.', scan: 'Busca a tu pareja y escanea su QR.', mate: 'Busca a tu complemento.', team: 'Busca a tu equipo de color.', next: 'Toca a quien sigue en la fila.', clue: 'Junten las pistas y elijan.', code: 'Armen el código entre todos.', sync: 'Toquen todos a la vez.', chain: 'Busca tu animal y toca su número.', high: 'Toca a quien tenga el número más alto.' };
 const INTRO_MS = 4200;
 let db, uid, pin, role, room, state = null, players = {}, mine = null, secret = null, answersAll = {}, tapsAll = {}, listeners = [], offset = 0, online = false;
 let busy = false, closing = false, sound = true, actx, toastT, rounds = 12, ready = false, tickT, introActive = false, tapCount = 0, tapSent = -1, tapFlushT = null, curItem = null;
@@ -202,7 +209,7 @@ function attach(p, r) {
       const rd = s.val(); if (rd === prev) return; prev = rd; if (stopA) stopA(); if (stopS) stopS(); mine = null; secret = null;
       if (rd != null) {
         stopA = listen(room.child('answers/' + rd + '/' + uid), v => { mine = v.val(); if (state?.phase === 'play' && !introActive) render(); });
-        stopS = listen(room.child('secret/' + uid), v => { secret = v.val(); if (state?.phase === 'play' && !introActive && (state.performer === uid || ['find', 'pair', 'chain', 'high', 'odd', 'frase'].includes(state.type))) render(); });
+        stopS = listen(room.child('secret/' + uid), v => { secret = v.val(); if (state?.phase === 'play' && !introActive && (state.performer === uid || ['find', 'pair', 'chain', 'high', 'odd', 'frase', 'scan', 'mate', 'team', 'next', 'clue', 'code'].includes(state.type))) render(); });
       }
     });
   }
@@ -236,6 +243,12 @@ async function startRound(i, carry) {
   const st = { phase: 'play', round: i, total: plan.length, type: it.type, introAt: t0, startedAt: started, deadline: started + dur * 1000, duration: dur, ready: false, mult: it.mult || 1, scores: carry.scores, streak: carry.streak, stats: carry.stats, q: { e: it.e, t: it.q || '' } };
   if (MC.includes(it.type)) { st.opts = it.opts; if (it.word) { st.word = it.word; st.wc = it.wc; } if (it.grid) st.grid = it.grid; }
   if (it.type === 'chain') { const R = it.ring; for (let k = 0; k < R.length; k++) await room.child('secret/' + R[k].id).set({ round: i, e: R[k].e, name: R[(k + 1) % R.length].an, n: R[k].n, opts: R[k].opts }); }
+  else if (it.type === 'scan') { for (let gi = 0; gi < it.groups.length; gi++) { const g = it.groups[gi]; for (const id of g.ids) await room.child('secret/' + id).set({ round: i, e: g.e, an: g.an, gid: gi, tok: 'NAV|' + id + '|' + gi }); } }
+  else if (it.type === 'mate') { for (const g of it.groups) for (let k = 0; k < g.ids.length; k++) await room.child('secret/' + g.ids[k]).set({ round: i, e: g.cards[k % 2][1], text: g.cards[k % 2][0] }); }
+  else if (it.type === 'team') { for (const g of it.groups) for (const id of g.ids) await room.child('secret/' + id).set({ round: i, e: g.e, text: g.name }); }
+  else if (it.type === 'next') { for (const id of playerIds2()) await room.child('secret/' + id).set({ round: i, n: (it.vals || {})[id] ?? 0, top: id === it.top }); }
+  else if (it.type === 'clue') { for (const id of playerIds2()) await room.child('secret/' + id).set({ round: i, text: (it.assign || {})[id] || '¡Escucha a los demás!' }); }
+  else if (it.type === 'code') { for (const id of playerIds2()) { const a = (it.assign || {})[id] || [1, 0]; await room.child('secret/' + id).set({ round: i, pos: a[0], d: a[1] }); } }
   else if (it.type === 'high') { for (const id of playerIds2()) await room.child('secret/' + id).set({ round: i, n: (it.vals || {})[id] ?? 0 }); }
   if (it.type === 'mimica') { st.performer = it.performer; st.q = { e: '🎭', t: '¡' + nameOf(it.performer) + ' va a actuar!' }; await room.child('secret/' + it.performer).set({ round: i, word: it.w, e: it.e }); }
   else if (it.type === 'perform') { st.voting = false; }
@@ -278,6 +291,7 @@ function expectedIds() {
   if (!state) return [];
   if (state.type === 'mimica') return [state.performer];
   if (state.type === 'pair') { const solo = (curItem?.pairs || []).filter(p => !p.b).map(p => p.a); return Object.keys(players).filter(id => !solo.includes(id)); }
+  if (state.type === 'next') return Object.keys(players).filter(id => id !== curItem?.top);
   return Object.keys(players).filter(id => id !== state.performer);
 }
 const waitingPerform = () => state?.type === 'perform' && !state.voting;
@@ -341,7 +355,7 @@ async function revealRound() {
     if (it.type === 'estima') next.truth = it.a;
     if (it.type === 'mimica') { next.word = it.w; next.wordE = it.e; }
     await room.child('state').set(next);
-    if (['mimica', 'find', 'pair', 'odd', 'frase', 'chain', 'high'].includes(it.type)) await room.child('secret').remove().catch(() => {});
+    if (['mimica', 'find', 'pair', 'odd', 'frase', 'chain', 'high', 'scan', 'mate', 'team', 'next', 'clue', 'code'].includes(it.type)) await room.child('secret').remove().catch(() => {});
   } finally { closing = false; }
 }
 const phraseOk = (t, p) => { if (!p) return false; const a = norm(t), b = norm(p); return a === b || lev(a, b) <= 2; };
@@ -352,13 +366,38 @@ function scoreRound(it, st, answers, pl, taps) {
   const span = Math.max(1, st.deadline - st.startedAt), cap = st.duration * 14; let res = {};
   const speed = a => 500 + Math.round(500 * Math.max(0, Math.min(1, (st.deadline - a.at) / span)));
   switch (it.type) {
-    case 'type': case 'speed': case 'quick': case 'complete': case 'vf': case 'color': case 'count': {
+    case 'type': case 'speed': case 'quick': case 'complete': case 'vf': case 'color': case 'count': case 'clue': case 'code': {
       const shown = {};
       Object.entries(answers).forEach(([id, a]) => {
         if (!pl[id]) return; const mc = MC.includes(it.type), ok = mc ? a.choice === it.a : isRight(a.choice, it.a); shown[id] = { t: String(mc ? (it.opts[a.choice] ?? '') : a.choice).slice(0, 30), ok };
         if (ok) { streak[id] = (streak[id] || 0) + 1; gained[id] += speed(a) + Math.min(streak[id] - 1, 3) * 100; stats[id].c++; stats[id].ms += Math.max(0, a.at - st.startedAt); stats[id].bs = Math.max(stats[id].bs, streak[id]); } else streak[id] = 0;
       });
       ids.forEach(id => { if (!answers[id]) streak[id] = 0; }); res = { shown }; break;
+    }
+    case 'scan': case 'mate': case 'team': {
+      const grp = {}, side = {}, out = {};
+      it.groups.forEach((g, gi) => g.ids.forEach((id, k) => { grp[id] = gi; side[id] = k % 2; }));
+      ids.forEach(id => { const a = answers[id], c = a && a.choice; out[id] = { ok: !!(c && c !== id && pl[c] && grp[c] !== undefined && grp[c] === grp[id] && (it.type !== 'mate' || side[c] !== side[id])), c }; });
+      ids.forEach(id => { if (!out[id].ok) return; gained[id] = speed(answers[id]); stats[id].finds++; if (it.type !== 'team' && ids.some(o => o !== id && grp[o] === grp[id] && out[o].ok)) { gained[id] += 300; out[id].mutual = true; } });
+      res = { groups: it.groups, out }; break;
+    }
+    case 'next': {
+      const out = {}, vals = it.vals || {};
+      ids.forEach(id => {
+        if (id === it.top) { out[id] = { ok: true, top: true }; gained[id] = 400; return; }
+        const nx = ids.filter(o => vals[o] > vals[id]).sort((x, y) => vals[x] - vals[y])[0], a = answers[id];
+        out[id] = { ok: !!a && a.choice === nx, next: nx }; if (out[id].ok) { gained[id] = speed(a); stats[id].finds++; }
+      });
+      res = { vals, top: it.top, out }; break;
+    }
+    case 'sync': {
+      const arr = Object.entries(answers).filter(([id]) => pl[id]).map(([id, a]) => [id, a.at]).sort((x, y) => x[1] - y[1]), out = {};
+      if (arr.length >= 2) {
+        const med = arr[Math.floor(arr.length / 2)][1]; let allOk = arr.length === ids.length;
+        arr.forEach(([id, at]) => { const dev = Math.abs(at - med), ok = dev <= 700; out[id] = { dev, ok }; if (ok) gained[id] = Math.max(300, Math.round(1000 - dev * .9)); else allOk = false; });
+        if (allOk) arr.forEach(([id]) => { gained[id] += 300; });
+      }
+      res = { out }; break;
     }
     case 'chain': {
       const R = it.ring, out = {};
@@ -588,7 +627,13 @@ function miniPodium() { const rk = ranking().slice(0, 3); return `<div class="mp
 function playHost() {
   const q = state.q, ty = state.type; let mid;
   if (ty === 'type' || ty === 'match' || ty === 'estima' || ty === 'speed') mid = `<div class="hint glass">⌨️ Todos escriben su respuesta en el celular</div>` + chipsHTML();
-  else if (MC.includes(ty)) mid = (ty === 'count' ? gridHTML() : '') + (state.word ? wordHTML() : '') + (ty === 'color' ? '' : `<div class="hopts">${(state.opts || []).map((o, i) => `<span class="hopt oc${i % 6}">${h(o)}</span>`).join('')}</div>`) + chipsHTML();
+  else if (MC.includes(ty) && ty !== 'clue' && ty !== 'code') mid = (ty === 'count' ? gridHTML() : '') + (state.word ? wordHTML() : '') + (ty === 'color' ? '' : `<div class="hopts">${(state.opts || []).map((o, i) => `<span class="hopt oc${i % 6}">${h(o)}</span>`).join('')}</div>`) + chipsHTML();
+  else if (ty === 'scan') mid = `<div class="hint glass">📷 Cada pareja tiene el <b>mismo animal</b> en su pantalla. ¡Búsquense por la sala y <b>escaneen con la cámara</b> el código QR de su pareja!</div>` + chipsHTML();
+  else if (ty === 'mate') mid = `<div class="hint glass">💞 Cada uno tiene una mitad de una pareja (por ejemplo «Sal»). ¡Busquen a su complemento («Pimienta») y toquen su nombre!</div>` + chipsHTML();
+  else if (ty === 'team') mid = `<div class="hint glass">🎽 Cada uno tiene un <b>color secreto</b>. ¡Pregunten, encuentren a alguien de su color y toquen su nombre!</div>` + chipsHTML();
+  else if (ty === 'next') mid = `<div class="hint glass">📶 Número secreto en cada celular. ¡Fórmense en fila de menor a mayor y toquen a quien tiene el número que sigue!</div>` + chipsHTML();
+  else if (ty === 'sync') mid = `<div class="hint glass">🤝 ¡Cuenten 3, 2, 1 en voz alta y toquen <b>todos a la vez</b>!</div>` + chipsHTML();
+  else if (ty === 'clue' || ty === 'code') mid = `<div class="hint glass">${ty === 'clue' ? '🧩 Cada celular tiene una pista distinta. ¡Compártanlas en voz alta!' : '🔐 Cada uno conoce una parte del código. ¡Júntenlas!'}</div><div class="hopts">${(state.opts || []).map(o => `<span class="hopt">${h(o)}</span>`).join('')}</div>` + chipsHTML();
   else if (ty === 'chain') mid = `<div class="hint glass">🔗 En cada celular hay una <b>imagen de animal</b> y debajo <b>otro animal con un número</b>. Busca en las pantallas de los demás la que nombre TU animal y toca su número entre las opciones. ¡Recorran la sala!</div>` + chipsHTML();
   else if (ty === 'high') mid = `<div class="hint glass">🔝 Cada celular tiene un número secreto. ¡Pregunten, comparen y toquen a quien crean que tiene el MÁS ALTO!</div>` + chipsHTML();
   else if (ty === 'odd') mid = `<div class="hint glass">🕵️ Todos ven el mismo dibujo en su celular… <b>menos uno</b>. Descríbanlo sin nombrarlo y voten por el intruso.</div>` + chipsHTML();
@@ -614,7 +659,30 @@ function playSeq() {
 }
 let memoPick = [];
 function textForm(ph) { return `<form id="ans" class="stack"><input id="txt" maxlength="60" ${ph.includes('cifra') ? 'inputmode="decimal"' : ''} autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="${ph}" required><button class="btn">Enviar</button></form>`; }
+let sendAns = null, camStream = null, camT = null, lastWarn = 0;
+const peopleBtns = () => Object.keys(players).filter(id => id !== uid).map(id => `<button class="opt on" data-v="${h(id)}"><span class="s">${avB(id)}</span>${h(nameOf(id))}</button>`).join('');
+function stopCam() { clearInterval(camT); camT = null; if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } $('#camov')?.remove(); }
+async function openCam() {
+  const fall = m => { stopCam(); toast(m); $('#scanlist')?.setAttribute('open', ''); };
+  if (!window.jsQR || !navigator.mediaDevices?.getUserMedia) return fall('Tu celular no deja usar la cámara. Toca a tu pareja en la lista.');
+  stopCam(); const ov = document.createElement('div'); ov.id = 'camov'; ov.className = 'camov';
+  ov.innerHTML = '<video id="camv" playsinline muted autoplay></video><div class="camframe"></div><p>Apunta al código QR de tu pareja</p><button id="camx" class="btn ghost">Cancelar</button>'; document.body.appendChild(ov); $('#camx').onclick = stopCam;
+  try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }); } catch (e) { return fall('No se pudo abrir la cámara. Toca a tu pareja en la lista.'); }
+  const v = $('#camv'); if (!v) { stopCam(); return; } v.srcObject = camStream; try { await v.play(); } catch (e) {}
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  camT = setInterval(() => {
+    if (!v.videoWidth || state?.type !== 'scan' || state?.phase !== 'play') return;
+    const w = Math.min(480, v.videoWidth), hh = Math.round(v.videoHeight * w / v.videoWidth); cv.width = w; cv.height = hh; cx.drawImage(v, 0, 0, w, hh);
+    const c = window.jsQR(cx.getImageData(0, 0, w, hh).data, w, hh, { inversionAttempts: 'attemptBoth' }); if (!c) return;
+    const m = /^NAV\|([^|]+)\|(\d+)$/.exec(c.data); if (!m) return;
+    if (m[1] === uid) { if (Date.now() - lastWarn > 2500) { lastWarn = Date.now(); toast('¡Ese eres tú! Escanea a tu pareja.'); } return; }
+    if (!players[m[1]]) return;
+    if (secret && String(secret.gid) !== m[2]) { if (Date.now() - lastWarn > 2500) { lastWarn = Date.now(); sfx('bad'); toast('Ese no es tu pareja. ¡Sigue buscando!'); } return; }
+    stopCam(); if (sendAns) sendAns(m[1]);
+  }, 180);
+}
 function playPlayer() {
+  if (state?.type !== 'scan') stopCam();
   const q = state.q, ty = state.type, me = state.performer === uid; let body;
   const star = n => '⭐'.repeat(n), rv = rivalOf(uid);
   if (me && ty === 'mimica') body = `<div class="secret"><span class="big">${h(secret?.e || '🎭')}</span><p>¡Te toca actuar! Sin hablar ni escribir:</p><h2>${h(secret?.word || '…')}</h2></div>${mine ? `<div class="wait"><h2>¡Anotado! ${avB(mine.choice)} ${h(nameOf(mine.choice))} adivinó</h2></div>` : `<p class="center muted">Cuando alguien acierte, toca su nombre:</p><div class="opts pad">${Object.keys(players).filter(id => id !== uid).map((id, i) => `<button class="opt oc${i % 6}" data-v="${h(id)}"><span class="s">${avB(id)}</span>${h(nameOf(id))}</button>`).join('')}</div>`}`;
@@ -627,7 +695,11 @@ function playPlayer() {
     else if (now() < state.startedAt + state.showMs) body = `<div class="wait watch"><span class="big">👀</span><h2>Mira la pantalla grande</h2><p class="muted">Memoriza el orden…</p></div>`;
     else body = `<div class="memopick" id="memopick">${memoPick.map(i => `<span>${h(state.set[i])}</span>`).join('') || '<small>Toca en el mismo orden</small>'}</div><div class="memogrid">${state.set.map((e, i) => `<button class="memobtn" data-m="${i}">${h(e)}</button>`).join('')}</div>`;
   }
-  else if (ty === 'chain') body = `<div class="secret find"><span class="big">${h(secret?.e || '🐾')}</span><div class="chaintxt">${h(secret?.name || '…')} <b>${secret?.n ?? '…'}</b></div></div>` + (mine ? `<div class="wait"><h2>¡Enviado!</h2></div>` : `<p class="center muted">Toca el número de tu animal:</p><div class="opts pad">${(secret?.opts || []).map((o, i) => `<button class="opt oc${i % 6}" data-c="${i}">${h(o)}</button>`).join('')}</div>`);
+  else if (ty === 'chain') body = `<div class="secret find"><span class="big">${h(secret?.e || '🐾')}</span><div class="chaintxt">${h(secret?.name || '…')} <b>${secret?.n ?? '…'}</b></div></div>` + (mine ? `<div class="wait"><h2>¡Enviado!</h2></div>` : `<p class="center muted">Toca el número de tu animal:</p><div class="opts pad">${(secret?.opts || []).map((o, i) => `<button class="opt on" data-c="${i}">${h(o)}</button>`).join('')}</div>`);
+  else if (ty === 'scan') body = `<div class="secret find"><span class="big">${h(secret?.e || '🐾')}</span><p>Busca a quien tenga tu mismo <b>${h(secret?.an || '…')}</b></p><div id="qrbox" class="qrbox"></div></div>` + (mine ? `<div class="wait"><h2>¡Escaneado! Esperando…</h2></div>` : `<button id="scanbtn" class="btn alt">📷 Escanear a mi pareja</button><details id="scanlist" class="scanlist"><summary>La cámara no funciona</summary><p class="center muted">Toca a tu pareja:</p><div class="opts pad">${peopleBtns()}</div></details>`);
+  else if (ty === 'mate' || ty === 'team') body = `<div class="secret find"><span class="big">${h(secret?.e || '❓')}</span><div class="chaintxt">${h(secret?.text || '…')}</div></div>` + (mine ? `<div class="wait"><h2>Elegiste a ${h(nameOf(mine.choice))}</h2></div>` : `<p class="center muted">${ty === 'mate' ? 'Toca a tu complemento:' : 'Toca a alguien de tu equipo:'}</p><div class="opts pad">${peopleBtns()}</div>`);
+  else if (ty === 'next') body = `<div class="secret find"><div class="bignum">${secret?.n ?? '…'}</div></div>` + (secret?.top ? `<div class="wait"><h2>¡Tienes el número más alto!</h2><p class="muted">No tocas a nadie. Ayuda a los demás a formar la fila.</p></div>` : mine ? `<div class="wait"><h2>Elegiste a ${h(nameOf(mine.choice))}</h2></div>` : `<p class="center muted">Toca a quien tiene el número que sigue al tuyo:</p><div class="opts pad">${peopleBtns()}</div>`);
+  else if (ty === 'sync') body = mine ? `<div class="wait"><span class="big">🤝</span><h2>¡Tocaste!</h2></div>` : `<button class="opt on bigtap" data-c="0">¡AHORA!</button>`;
   else if (ty === 'high') body = `<div class="secret find"><div class="bignum">${secret?.n ?? '…'}</div></div>` + (mine ? `<div class="wait"><h2>Elegiste a ${h(nameOf(mine.choice))}</h2></div>` : `<p class="center muted">¿Quién tiene el más alto?</p><div class="opts pad">${Object.keys(players).filter(id => id !== uid).map((id, i) => `<button class="opt oc${i % 6}" data-v="${h(id)}"><span class="s">${avB(id)}</span>${h(nameOf(id))}</button>`).join('')}</div>`);
   else if (ty === 'pair') {
     if (secret?.solo) body = `<div class="secret"><span class="big">🙌</span><h2 style="font-size:1.6rem">Esta ronda no tienes pareja</h2><p>Ayuda a los demás a encontrarse. ¡Ganas 300 por ser buen compañero!</p></div>`;
@@ -640,17 +712,20 @@ function playPlayer() {
     const done = mine ? `<div class="wait"><h2>¡Enviado!</h2><p class="muted">Tu secuencia: ${h(mine.choice)}</p></div>` : `<p class="center muted">Cuando estén en fila (de menor a mayor), escribe los números de toda tu manada en orden. Ej: 4 17 32</p><form id="ans" class="stack"><input id="txt" maxlength="30" inputmode="numeric" autocomplete="off" placeholder="Ej: 4 17 32" required><button class="btn">Enviar fila</button></form>`;
     body = `<div class="secret find"><span class="big">${h(secret?.e || '🔎')}</span><p>Tu animal: <b>${h(secret?.name || '…')}</b> · Manada de ${secret?.size ?? '?'}</p><div class="bignum">${secret?.n ?? '…'}</div><p>¡Enséñale tu pantalla a los demás y encuentra a los de tu mismo animal!</p></div>${done}`;
   }
-  else if (MC.includes(ty)) body = (ty === 'count' ? gridHTML() : '') + (state.word ? wordHTML() : '') + (mine ? `<div class="wait"><span class="big">✅</span><h2>¡Enviado!</h2></div>` : ty === 'color' ? `<div class="colgrid">${(state.opts || []).map((c, i) => `<button class="colbtn" data-c="${i}" style="--c:${COLORHEX[c] || '#ccc'}"><i></i>${h(c)}</button>`).join('')}</div>` : `<div class="opts pad ${ty === 'vf' ? 'vf' : ''}">${(state.opts || []).map((o, i) => `<button class="opt oc${i % 6}" data-c="${i}">${h(o)}</button>`).join('')}</div>`);
+  else if (MC.includes(ty)) body = (ty === 'clue' ? `<div class="secret find"><p>Tu pista:</p><h2 style="font-size:1.5rem">${h(secret?.text || '…')}</h2></div>` : ty === 'code' ? `<div class="secret find"><p>La cifra n.º <b>${secret?.pos ?? '…'}</b> del código es</p><div class="bignum">${secret?.d ?? '…'}</div></div>` : '') + (ty === 'count' ? gridHTML() : '') + (state.word ? wordHTML() : '') + (mine ? `<div class="wait"><span class="big">✅</span><h2>¡Enviado!</h2></div>` : ty === 'color' ? `<div class="colgrid">${(state.opts || []).map((c, i) => `<button class="colbtn" data-c="${i}" style="--c:${COLORHEX[c] || '#ccc'}"><i></i>${h(c)}</button>`).join('')}</div>` : `<div class="opts pad ${ty === 'vf' ? 'vf' : ''}">${(state.opts || []).map((o, i) => `<button class="opt on" data-c="${i}">${h(o)}</button>`).join('')}</div>`);
   else if (mine) body = `<div class="wait"><span class="big">🎉</span><h2>¡Enviado!</h2><p class="muted">${ty === 'vote' || ty === 'perform' ? 'Votaste por ' + h(nameOf(mine.choice)) : ty === 'show' ? 'Diste ' + star(mine.choice + 1) : 'Tu respuesta: “' + h(mine.choice) + '”'}</p></div>`;
   else if (ty === 'vote' || ty === 'perform') body = `<div class="opts pad">${Object.keys(players).filter(id => id !== uid).map((id, i) => `<button class="opt oc${i % 6}" data-v="${h(id)}"><span class="s">${avB(id)}</span>${h(nameOf(id))}</button>`).join('')}</div>`;
   else if (ty === 'show') body = `<div class="stars">${[1, 2, 3, 4, 5].map(n => `<button class="starbtn" data-c="${n - 1}">${'⭐'.repeat(n)}<small>${['Meh', 'Bien', 'Genial', 'Wow', '¡Increíble!'][n - 1]}</small></button>`).join('')}</div>`;
   else body = textForm(ty === 'match' ? 'Escribe lo primero que se te ocurra' : ty === 'estima' ? 'Tu cifra (solo números)' : ty === 'speed' ? 'Copia la frase aquí' : 'Escribe tu respuesta');
-  const small = ['chain', 'high', 'tap', 'duel', 'react', 'find', 'perform', 'pair', 'odd', 'frase', 'memo'].includes(ty) || me;
+  const small = ['chain', 'high', 'scan', 'mate', 'team', 'next', 'sync', 'clue', 'code', 'tap', 'duel', 'react', 'find', 'perform', 'pair', 'odd', 'frase', 'memo'].includes(ty) || me;
   page(`<div class="row spread"><span class="pill accent">${MODE[ty][0]} ${MODE[ty][1]}${state.mult > 1 ? ' ×2' : ''}</span><span class="pill">${state.round + 1}/${state.total}</span></div><div class="bar"><i id="timebar" style="width:100%"></i></div>
   <div class="qcard compact"><span class="big" style="font-size:${small ? '2.6rem' : '3.4rem'}">${q.e}</span><h2>${h(me && ty === 'mimica' ? 'Eres el actor o la actriz' : ty === 'find' ? '¡Encuentra a tu manada!' : q.t)}</h2></div>${body}${playerRank()}`);
   const send = choice => { const rd = state.round; document.querySelectorAll('button.opt,.starbtn,.colbtn,#ans button').forEach(x => x.disabled = true); sfx('join'); action(async () => { try { await room.child('answers/' + rd + '/' + uid).set({ choice }); } catch (e) { if (state?.round === rd && !mine) render(); throw e; } }); };
   document.querySelectorAll('[data-c],[data-v]').forEach(b => b.onclick = () => send(b.dataset.v !== undefined ? b.dataset.v : Number(b.dataset.c)));
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { memoPick.push(Number(b.dataset.m)); sfx('pop'); if (memoPick.length >= state.seq.length) { const v = memoPick.join(''); document.querySelectorAll('[data-m]').forEach(x => x.disabled = true); send(v); } else { const mp = $('#memopick'); mp.innerHTML = memoPick.map(i => `<span>${h(state.set[i])}</span>`).join(''); emojify(mp); } });
+  sendAns = send;
+  const qb = $('#qrbox'); if (qb && secret?.tok) { try { new QRCode(qb, { text: secret.tok, width: 168, height: 168, correctLevel: QRCode.CorrectLevel.M }); } catch (e) {} }
+  const sb = $('#scanbtn'); if (sb) sb.onclick = openCam;
   const f = $('#ans'); if (f) { f.onsubmit = e => { e.preventDefault(); const v = $('#txt').value.trim(); if (v) send(v); }; if (!mine) setTimeout(() => $('#txt')?.focus({ preventScroll: true }), 350); }
   const tb = $('#tapbtn');
   if (tb) tb.onpointerdown = e => { e.preventDefault(); if (now() > state.deadline) return; tapCount++; $('#tapn').textContent = tapCount; tb.classList.remove('hit'); void tb.offsetWidth; tb.classList.add('hit'); if (tapCount % 6 === 0) sfx('pop'); if (!tapFlushT) tapFlushT = setTimeout(flushTaps, 220); if (ty === 'duel') updateDuel(); };
@@ -669,6 +744,9 @@ function revealHost() {
   else if (ty === 'odd') { const t = r.tally || {}; center = `<div class="winner">🕵️ ¡El intruso era ${avB(r.intruso)} ${h(nameOf(r.intruso))}!<br><small>Todos veían ${h(r.common)} y ${h(nameOf(r.intruso))} veía ${h(r.odd)} · ${r.caught ? '¡Lo descubrieron!' : '¡Se escapó!'}</small></div>` + bars(t, v => (v || 0) + ((v || 0) === 1 ? ' voto' : ' votos')); }
   else if (ty === 'frase') center = `<div class="answerbig glass">La frase era: <b>${h(r.phrase)}</b></div><div class="winner">${r.who ? `🧩 ${avB(r.who)} ${h(nameOf(r.who))} la escribió bien. ¡Todos ganan!` : '😅 Nadie logró armarla a tiempo'}</div>`;
   else if (ty === 'memo') center = `<div class="answerbig glass">${(r.truth || []).map(e => h(e)).join(' ')}</div><div class="shown">${Object.keys(players).map(id => { const o = r.out?.[id]; return `<div class="shownrow ${o ? (o.ok ? 'ok' : 'no') : 'none'}"><span>${avB(id)} ${h(nameOf(id))}</span><i>${o ? o.pre + ' de ' + r.truth.length : '—'}</i><b>${o ? (o.ok ? '🧠' : '🌀') : '⏰'}</b></div>`; }).join('')}</div>`;
+  else if (ty === 'scan' || ty === 'mate' || ty === 'team') center = `<div class="shown">${(r.groups || []).map(g => `<div class="shownrow ${g.ids.every(id => r.out?.[id]?.ok) ? 'ok' : g.ids.some(id => r.out?.[id]?.ok) ? '' : 'no'}"><span>${g.e || ''} ${h(g.an || g.name || (g.cards ? g.cards[0][0] + ' + ' + g.cards[1][0] : ''))}</span><i>${g.ids.map(id => avB(id) + ' ' + h(nameOf(id)) + (r.out?.[id]?.ok ? ' ✓' : ' ✗')).join(' · ')}</i><b>${g.ids.every(id => r.out?.[id]?.ok) ? '💞' : ''}</b></div>`).join('')}</div>`;
+  else if (ty === 'next') { const v = r.vals || {}, ord = Object.keys(players).sort((a, b) => (v[a] || 0) - (v[b] || 0)); center = `<div class="winner">📶 La fila correcta</div><div class="shown">${ord.map(id => `<div class="shownrow ${r.out?.[id]?.ok ? 'ok' : 'no'}"><span>${avB(id)} ${h(nameOf(id))}</span><i>número ${v[id]}</i><b>${r.out?.[id]?.ok ? '✓' : '✗'}</b></div>`).join('')}</div>`; }
+  else if (ty === 'sync') { const o = r.out || {}, ids = Object.keys(players).sort((a, b) => (o[a] ? o[a].dev : 9e9) - (o[b] ? o[b].dev : 9e9)); center = `<div class="winner">🤝 ${ids.length && ids.every(id => o[id]?.ok) ? '¡Perfectamente sincronizados!' : '¡Qué cerca! Así quedó el grupo'}</div><div class="shown">${ids.map(id => `<div class="shownrow ${o[id] ? (o[id].ok ? 'ok' : 'no') : 'none'}"><span>${avB(id)} ${h(nameOf(id))}</span><i>${o[id] ? (o[id].dev < 60 ? 'en el centro' : o[id].dev + ' ms del grupo') : 'no tocó'}</i><b>${o[id]?.ok ? '✓' : '✗'}</b></div>`).join('')}</div>`; }
   else if (ty === 'chain') center = `<div class="shown">${(r.ring || []).map(p => { const o = r.out?.[p.id] || {}; return `<div class="shownrow ${o.ok ? 'ok' : 'no'}"><span>${avB(p.id)} ${h(p.e)} ${h(p.an)}</span><i>buscaba el ${o.target} · ${o.v ? 'puso ' + h(o.v) : 'no respondió'}</i><b>${o.ok ? '✓' : '✗'}</b></div>`; }).join('')}</div>`;
   else if (ty === 'high') center = `<div class="winner">🔝 ¡El más alto era ${avB(r.best)} ${h(nameOf(r.best))} con ${(r.vals || {})[r.best]}!</div>` + bars(r.vals || {}, v => v);
   else if (ty === 'pair') center = `<div class="teams">${(r.pairs || []).map((p, i) => p.b ? `<div class="teamres ${r.out?.[p.a]?.ok && r.out?.[p.b]?.ok ? 'ok' : ''}" style="--i:${i}"><div class="line"><span class="mem"><i>${avB(p.a)}</i><small>${h(nameOf(p.a))}</small><b>${p.n}</b><small>${h(p.ea)} dice «${h(p.nb)}»</small></span><span class="arrow">🤝</span><span class="mem"><i>${avB(p.b)}</i><small>${h(nameOf(p.b))}</small><b>${p.n}</b><small>${h(p.eb)} dice «${h(p.na)}»</small></span></div><div class="center muted">${r.out?.[p.a]?.ok ? '✅' : '❌'} ${h(nameOf(p.a))} · ${r.out?.[p.b]?.ok ? '✅' : '❌'} ${h(nameOf(p.b))}</div></div>` : `<div class="teamres"><div class="line">${avB(p.a)} ${h(nameOf(p.a))} descansó esta ronda 🙌</div></div>`).join('')}</div>`;
@@ -686,6 +764,7 @@ function revealHost() {
   on('next', () => action(nextStep)); setTimeout(() => document.querySelectorAll('[data-w]').forEach(e => e.style.width = e.dataset.w + '%'), 120); sfx('ok');
 }
 function revealPlayer() {
+  stopCam();
   const st = state, g = st.gained?.[uid] || 0, me = st.performer === uid, ty = st.type, r = st.res || {}, rk = ranking().findIndex(p => p.id === uid) + 1; let emoji, title, good = g > 0;
   if (ty === 'vote' || ty === 'perform') { const w = r.winners || []; if (w.includes(uid)) { emoji = '⭐'; title = ty === 'perform' ? '¡Mejor actuación de la sala!' : '¡Eres el más votado!'; } else if (mine && w.includes(mine.choice)) { emoji = '🤝'; title = '¡Votaste con la mayoría!'; } else { emoji = '🙂'; title = w.length ? 'Esta vez no coincidiste' : 'Nadie votó'; } }
   else if (ty === 'tap') { const n = r.taps?.[uid] || 0; emoji = n ? '👆' : '😴'; title = n ? n + ' toques, ¡qué dedos!' : 'No tocaste nada'; }
@@ -696,6 +775,9 @@ function revealPlayer() {
   else if (ty === 'odd') { if (uid === r.intruso) { emoji = r.caught ? '🙈' : '😎'; title = r.caught ? '¡Te descubrieron!' : '¡Eras el intruso y nadie lo notó!'; } else { const ok = mine?.choice === r.intruso; emoji = ok ? '🕵️' : '🤦'; title = ok ? '¡Cazaste al intruso!' : 'Votaste a un inocente… ¡era ' + nameOf(r.intruso) + '!'; } }
   else if (ty === 'frase') { emoji = r.who ? '🧩' : '😅'; title = r.who ? (r.who === uid ? '¡Escribiste la frase y salvaste al equipo!' : '¡La frase quedó armada!') : 'Nadie armó la frase… ¡era «' + r.phrase + '»!'; good = g > 0; }
   else if (ty === 'memo') { const o = r.out?.[uid]; if (!o) { emoji = '🐟'; title = 'Memoria de pez: no respondiste'; } else if (o.ok) { emoji = '🧠'; title = '¡Memoria de elefante!'; } else { emoji = '🌀'; title = 'Acertaste ' + o.pre + ' de ' + r.truth.length + '… ¡el turrón te borró el disco!'; good = g > 0; } }
+  else if (ty === 'scan' || ty === 'mate' || ty === 'team') { const o = r.out?.[uid]; if (o?.ok) { emoji = o.mutual ? '💞' : '🤝'; title = o.mutual ? '¡Se encontraron los dos!' : '¡Encontraste a tu pareja!'; } else { emoji = '🙈'; title = o?.c ? 'No era tu pareja' : 'No encontraste a nadie'; } }
+  else if (ty === 'next') { const o = r.out?.[uid]; if (o?.top) { emoji = '👑'; title = '¡Eras el número más alto!'; } else if (o?.ok) { emoji = '📶'; title = '¡Fila bien armada!'; } else { emoji = '🙈'; title = 'Tu siguiente era ' + nameOf(o?.next); } }
+  else if (ty === 'sync') { const o = r.out?.[uid]; if (!o) { emoji = '😴'; title = 'No tocaste a tiempo'; } else if (o.ok) { emoji = '🤝'; title = '¡Sincronizado!'; } else { emoji = '🐢'; title = 'Te desfasaste ' + o.dev + ' ms'; } }
   else if (ty === 'chain') { const o = r.out?.[uid]; if (o?.ok) { emoji = '🔗'; title = '¡Encontraste tu número!'; } else { emoji = '🙈'; title = o?.v ? 'Era el ' + o.target : 'No respondiste · era el ' + (o?.target ?? '?'); } }
   else if (ty === 'high') { if (uid === r.best) { emoji = '👑'; title = '¡Tenías el más alto!'; } else if (r.out?.[uid]?.ok) { emoji = '🕵️'; title = '¡Lo descubriste!'; } else { emoji = '🤔'; title = 'Era ' + nameOf(r.best); } }
   else if (ty === 'pair') { const o = r.out?.[uid]; if (o?.solo) { emoji = '🙌'; title = '¡Gracias por ayudar!'; } else if (o?.ok) { emoji = '🤝'; title = o.mutual ? '¡Se encontraron los dos!' : '¡Encontraste a tu pareja!'; } else { const p = (r.pairs || []).find(x => x.a === uid || x.b === uid), pt = p ? (p.a === uid ? p.b : p.a) : null; emoji = '🙈'; title = 'Tu pareja era ' + nameOf(pt) + '… ¡estaba frente a ti!'; } }

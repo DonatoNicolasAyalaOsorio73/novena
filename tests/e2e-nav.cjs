@@ -5,7 +5,9 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
  require('fs').mkdirSync(SHOT,{recursive:true});
  const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});
  const mk=async(n,vp)=>{const c=await b.newContext({viewport:vp});const p=await c.newPage();p.on('pageerror',e=>console.log(n,'PAGEERR',e.message));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))console.log(n,'CONSOLE',m.text())});
-  await p.addInitScript(()=>{window.PEER_OPTS={host:'127.0.0.1',port:9100,path:'/',secure:false}});return p};
+  await p.addInitScript(()=>{window.PEER_OPTS={host:'127.0.0.1',port:9100,path:'/',secure:false};document.addEventListener('DOMContentLoaded',()=>{window.__fakeCam=true;
+  if(!navigator.mediaDevices)Object.defineProperty(navigator,'mediaDevices',{value:{},configurable:true});
+  navigator.mediaDevices.getUserMedia=async()=>{const cv=document.createElement('canvas');cv.width=480;cv.height=360;const cx=cv.getContext('2d');const div=document.createElement('div');new QRCode(div,{text:window.__camTok||'x',width:240,height:240});await new Promise(r=>setTimeout(r,150));const src=div.querySelector('canvas')||div.querySelector('img');const draw=()=>{cx.fillStyle='#fff';cx.fillRect(0,0,480,360);try{cx.drawImage(src,120,60,240,240)}catch(e){}};draw();setInterval(draw,100);return cv.captureStream(10)};});});return p};
  const host=await mk('host',{width:1280,height:800});
  const ps=[];for(const n of ['Ana','Beto','Caro','Dani'])ps.push([n,await mk(n,{width:390,height:780})]);
  await host.goto(URL);await host.waitForSelector('#create:not([disabled])',{timeout:20000});await host.screenshot({path:SHOT+'/home.png'});
@@ -13,9 +15,9 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
  for(const [n,p] of ps){await p.goto(URL+'?pin='+pin);await p.waitForSelector('#join button:not([disabled])',{timeout:20000});await p.fill('input[name=name]',n);await p.click('#join button');await p.waitForSelector('text=Estás dentro',{timeout:20000});}
  await host.waitForFunction(()=>document.querySelectorAll('.mate').length===4,null,{timeout:10000});
  await host.screenshot({path:SHOT+'/lobby-host.png'});await ps[0][1].screenshot({path:SHOT+'/lobby-player.png'});
- await host.check('input[name=rounds][value="24"]');await host.click('#start');
+ await host.check('input[name=rounds][value="36"]');await host.click('#start');
  const types=[];
- for(let i=0;i<24;i++){
+ for(let i=0;i<36;i++){
   await host.waitForSelector('#app[data-phase="play"]',{timeout:20000});const ty=await host.getAttribute('#app','data-type');types.push(ty);
   await host.waitForSelector('#gostart',{timeout:10000});for(const [n,p] of ps)await p.waitForSelector('text=Esperando…',{timeout:10000});await host.screenshot({path:SHOT+'/intro-'+ty+'.png'});await host.click('#gostart');
   const SEL='.secret, .colbtn, #txt, #tapbtn, #light, .starbtn, button.opt, .watch';
@@ -34,6 +36,18 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
     console.log('find teams',Object.entries(g).map(([a,m])=>a+':'+m.map(x=>x.num).join(',')).join(' | '));
     await ps[0][1].screenshot({path:SHOT+'/secret-find.png'});
     for(const m of Object.values(g)){const seq=m.map(x=>x.num).sort((a,b)=>a-b).join(' ');await m[0].p.fill('#txt',seq);await m[0].p.click('#ans button');}
+  } else if(['scan','mate','team','next','sync'].includes(ty)){
+    const d=await host.evaluate(()=>({it:curItem,pl:Object.fromEntries(Object.entries(players).map(([i,p])=>[p.name,i]))}));
+    for(const [n,p] of ps){const id=d.pl[n];
+      if(ty==='sync'){await p.waitForSelector('.bigtap',{timeout:10000});await p.click('.bigtap');continue;}
+      if(ty==='scan'){const gi=d.it.groups.findIndex(g=>g.ids.includes(id));const g=d.it.groups[gi];const pid=g.ids.find(x=>x!==id);
+        await p.waitForSelector('#scanbtn',{timeout:10000});await p.waitForSelector('#qrbox img',{timeout:5000,state:'attached'});
+        await p.evaluate(t=>{window.__camTok=t},'NAV|'+pid+'|'+gi);await p.click('#scanbtn');continue;}
+      let target;
+      if(ty==='next'){if(id===d.it.top)continue;target=Object.keys(d.it.vals).filter(o=>d.it.vals[o]>d.it.vals[id]).sort((a,b)=>d.it.vals[a]-d.it.vals[b])[0];}
+      else{const gi=d.it.groups.findIndex(g=>g.ids.includes(id));const g=d.it.groups[gi];const k=g.ids.indexOf(id);target=g.ids.find((x,j)=>x!==id&&(ty==='team'||j%2!==k%2));}
+      await p.waitForSelector('[data-v="'+target+'"]',{timeout:10000});await p.click('[data-v="'+target+'"]');}
+    if(ty==='scan'){await ps[0][1].waitForTimeout(1500);await ps[0][1].screenshot({path:SHOT+'/scan-player.png'});}
   } else if(ty==='chain'){
     const d=await host.evaluate(()=>({ring:curItem.ring,pl:Object.fromEntries(Object.entries(players).map(([i,p])=>[p.name,i]))}));
     for(const [n,p] of ps){await p.waitForSelector('.chaintxt',{timeout:10000});const k=d.ring.findIndex(x=>x.id===d.pl[n]);await p.waitForSelector('[data-c]',{timeout:10000});await p.click('[data-c="'+d.ring[k].ci+'"]');}
@@ -60,7 +74,7 @@ const URL=process.env.URL||'http://localhost:8099/';const SHOT=process.env.SHOT|
     for(const [n,p] of ps){const b=await p.$$('.starbtn');if(b.length)await b[3].click();}
   } else if(ty==='vote'){
     for(const [n,p] of ps){const b=await p.$$('button.opt');await b[0].click();}
-  } else if(['quick','complete','vf','color','count'].includes(ty)){
+  } else if(['quick','complete','vf','color','count','clue','code'].includes(ty)){
     const ans=await host.evaluate(()=>curItem.a);let k=0;
     for(const [n,p] of ps){await p.waitForSelector('[data-c]',{timeout:10000});const idx=(k++%2===0)?ans:(ans===0?1:0);await p.click('[data-c="'+idx+'"]');}
   } else if(ty==='type'||ty==='match'||ty==='estima'||ty==='speed'){

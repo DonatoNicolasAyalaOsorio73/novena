@@ -15,12 +15,13 @@ const {chromium}=require('playwright-core');const URL=process.env.URL||'http://l
   await host.waitForSelector('#gostart',{timeout:15000});await host.click('#gostart');
   await host.waitForTimeout(4200);
   if(ty==='perform'){await host.waitForSelector('#tovote');await host.click('#tovote');await host.waitForTimeout(800);}
+  if(k0=process.env.SHOT){await ps[0].screenshot({path:'/tmp/peerwork/shots/pl-'+ty+'.png'});}
   // todos contestan lo que haya
   await Promise.all(ps.map(async(p,k)=>{try{
     if(ty==='tap'||ty==='duel'){await p.evaluate(()=>{const x=document.querySelector('#tapbtn');if(x)for(let i=0;i<8;i++)x.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))});}
     else if(ty==='react'){await p.waitForSelector('#light.go',{timeout:12000});await p.click('#light');}
     else if(ty==='memo'){const idx=await host.evaluate(()=>state.seq.map(e=>state.set.indexOf(e)));await p.waitForSelector('[data-m]',{timeout:15000});for(const x of idx)await p.click('[data-m="'+x+'"]');}
-    else{const el=await p.waitForSelector('button.opt,.colbtn,.starbtn',{timeout:15000});await el.click();}
+    else{if(ty==='scan')await p.evaluate(()=>{const d=document.querySelector('#scanlist');if(d)d.open=true});const el=await p.waitForSelector('button.opt,.colbtn,.starbtn',{timeout:15000,state:'visible'});await el.click();}
   }catch(e){}}));
   await host.screenshot({path:'/tmp/peerwork/shots/many-play-'+ty+'.png'});await host.waitForSelector('#app[data-phase="reveal"]',{timeout:60000});await host.waitForTimeout(500);await host.screenshot({path:'/tmp/peerwork/shots/many-rev-'+ty+'.png'});
   const got=await host.evaluate(k=>{const a=answersAll[state.round]||{};return Object.keys(a).length+'/'+Object.keys(players).length},0);console.log('ronda',i+1,ty,'respuestas',got);
