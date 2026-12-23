@@ -242,7 +242,8 @@ window.NAV = (function () {
     ["🍆", "la berenjena", "morado"],
     ["🥕", "la zanahoria", "naranja"],
     ["🥦", "el brócoli", "verde"],
-    ["⛄", "la nariz del muñeco de nieve", "naranja"],
+    ["🥒", "el pepino", "verde"],
+    ["🍒", "las cerezas", "rojo"],
     ["🐘", "el elefante", "gris"],
     ["🍓", "la fresa", "rojo"],
     ["🍋", "el limón", "amarillo"],
@@ -359,10 +360,10 @@ window.NAV = (function () {
       }
       else if (t === 'vf') { var vi = vf[v6++ % vf.length]; item = { type: 'vf', e: '❓', q: vi[0], opts: ['Verdadero', 'Falso'], a: vi[1] ? 0 : 1 }; }
       else if (t === 'color') {
-        if (c5 % 3 === 2) { var wc = shuffle(COLORES.filter(function (c) { return c !== 'blanco'; })); item = { type: 'color', e: '🎨', q: '¿De qué COLOR está escrita la palabra? (no leas, ¡mira el color!)', word: wc[0].toUpperCase(), wc: wc[1], opts: COLORES.slice(), a: COLORES.indexOf(wc[1]) }; }
+        if (c5 % 3 === 2) { var wc = shuffle(COLORES.filter(function (c) { return c !== 'blanco'; })); item = { type: 'color', e: '🎨', q: '¿De qué color está escrita la palabra?', word: wc[0].toUpperCase(), wc: wc[1], opts: COLORES.slice(), a: COLORES.indexOf(wc[1]) }; }
         else {
           var cq = cl[c5 % cl.length], fk = shuffle(COLORES.filter(function (c) { return c !== cq[2] && c !== 'blanco'; }))[0], nm = cq[1].replace(/^(el|la|los|las) /, '');
-          item = { type: 'color', e: cq[0], q: '¿De qué color es ' + cq[1] + '? ¡Ojo: la palabra te engaña, mira la imagen!', word: nm.toUpperCase(), wc: fk, opts: COLORES.slice(), a: COLORES.indexOf(cq[2]) };
+          item = { type: 'color', e: cq[0], q: '¿De qué color es ' + cq[1] + '?', word: nm.toUpperCase(), wc: fk, opts: COLORES.slice(), a: COLORES.indexOf(cq[2]) };
         }
         c5++;
       }
